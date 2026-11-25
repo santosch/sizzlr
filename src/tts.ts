@@ -3,41 +3,16 @@ import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { loadModel as loadKokoro, MODEL_KEY, SAMPLE_RATE, speak } from "./kokoro.ts";
 import { round3 } from "./text.ts";
-
-export const MODEL_ID = "onnx-community/Kokoro-82M-v1.0-ONNX";
-const MODEL_DTYPE = "q8";
-const SAMPLE_RATE = 24000;
 
 /** Where models and generated speech are cached; `SIZZLR_CACHE` overrides it. */
 export const cacheRoot = () => process.env.SIZZLR_CACHE ?? join(process.env.XDG_CACHE_HOME ?? join(homedir(), ".cache"), "sizzlr");
 
 export type Speech = { file: string; duration: number; lead: number; speechEnd: number };
 
-type Kokoro = {
-  generate: (text: string, options: { voice: string; speed: number }) => Promise<{ audio: Float32Array; sampling_rate: number }>;
-  voices: Record<string, { name: string; language: string; gender: string; overallGrade: string }>;
-};
-
-let modelPromise: Promise<Kokoro> | undefined;
-
-/** Loads the Kokoro model once per process; the first call downloads it (~90 MB) into the cache. */
-export const loadModel = () => {
-  modelPromise ??= (async () => {
-    const transformers = await import("@huggingface/transformers");
-    transformers.env.cacheDir = join(cacheRoot(), "models");
-    const { KokoroTTS } = await import("kokoro-js");
-    // The voice table and `generate` are all sizzlr uses; kokoro-js types them as a wider class.
-    return (await KokoroTTS.from_pretrained(MODEL_ID, { dtype: MODEL_DTYPE, device: "cpu" })) as unknown as Kokoro;
-  })();
-  return modelPromise;
-};
-
-/** Voice ids with their language and quality grade, from the model's own table. */
-export const listVoices = async () => {
-  const { voices } = await loadModel();
-  return Object.entries(voices).map(([id, v]) => ({ id, name: v.name, language: v.language, gender: v.gender, grade: v.overallGrade }));
-};
+/** Loads the voice model, downloading it into the cache on first use. */
+export const loadModel = () => loadKokoro(cacheRoot());
 
 /** 16-bit mono PCM WAV. */
 export const encodeWav = (samples: Float32Array, rate = SAMPLE_RATE) => {
@@ -81,16 +56,14 @@ export const speechBounds = (samples: Float32Array, rate = SAMPLE_RATE) => {
 /** Speech for one line, from the cache when the same voice, speed and text were spoken before. */
 export const synthesize = async ({ text, voice, speed }: { text: string; voice: string; speed: number }): Promise<Speech> => {
   const dir = join(cacheRoot(), "speech");
-  const key = createHash("sha1").update(`${MODEL_ID}|${MODEL_DTYPE}|${voice}|${speed}|${text}`).digest("hex").slice(0, 20);
+  const key = createHash("sha1").update(`${MODEL_KEY}|${voice}|${speed}|${text}`).digest("hex").slice(0, 20);
   const file = join(dir, `${key}.wav`);
   const meta = join(dir, `${key}.json`);
   if (existsSync(file) && existsSync(meta)) return { file, ...(JSON.parse(await readFile(meta, "utf8")) as Omit<Speech, "file">) };
-  const model = await loadModel();
-  if (!model.voices[voice]) throw new Error(`Unknown voice "${voice}". Run \`sizzlr voices\` to list them.`);
-  const { audio, sampling_rate } = await model.generate(text, { voice, speed });
-  const info = { duration: round3(audio.length / sampling_rate), ...speechBounds(audio, sampling_rate) };
+  const audio = await speak({ text, voice, speed, cacheDir: cacheRoot() });
+  const info = { duration: round3(audio.length / SAMPLE_RATE), ...speechBounds(audio) };
   await mkdir(dir, { recursive: true });
-  await writeFile(file, encodeWav(audio, sampling_rate));
+  await writeFile(file, encodeWav(audio));
   await writeFile(meta, JSON.stringify(info));
   return { file, ...info };
 };

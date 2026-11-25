@@ -29,14 +29,8 @@ MP4, a poster frame and a GIF teaser for places that don't play video.
 - FFmpeg and Google Chrome (or Chromium) on the system
 - About 90 MB of disk for the voice model, downloaded from Hugging Face on first use
 
-`npx sizzlr doctor` checks all of it.
-
-On Linux x64, the ONNX runtime tries to download CUDA binaries while installing. sizzlr runs on the
-CPU and doesn't need them; skip the download with:
-
-```bash
-export ONNXRUNTIME_NODE_INSTALL_CUDA=skip
-```
+`npx sizzlr doctor` checks all of it and prints the command that fixes anything missing. The voices
+run in WebAssembly, so there are no native binaries to install and no GPU drivers involved.
 
 ## Quick start
 
@@ -215,8 +209,8 @@ English. Kokoro has voices for other languages, but the timing and the skill are
 
 sizzlr is [MIT](LICENSE).
 
-Its voice pipeline uses [kokoro-js](https://github.com/hexgrad/kokoro) (Apache-2.0), which
-phonemizes text with [eSpeak NG](https://github.com/espeak-ng/espeak-ng) compiled to WebAssembly
+Its voice pipeline runs Kokoro-82M (Apache-2.0) on onnxruntime-web (MIT), with text handling ported
+from [kokoro-js](https://github.com/hexgrad/kokoro) (Apache-2.0). It phonemizes text with [eSpeak NG](https://github.com/espeak-ng/espeak-ng) compiled to WebAssembly
 inside the `phonemizer` package. eSpeak NG is licensed under **GPL-3.0**. Installing and running
 sizzlr is unaffected; if you redistribute sizzlr bundled together with its dependencies, the GPL
 applies to that bundle's eSpeak NG part.
@@ -227,7 +221,7 @@ Geist fonts (OFL-1.1), zod (MIT). FFmpeg and Chrome are used from the system and
 ## Development
 
 ```bash
-npm install            # .npmrc skips the CUDA download
+npm install
 npm run check          # typecheck, lint, tests
 node src/cli.ts snapshot examples/tour
 node src/cli.ts render examples/sizzlr-intro

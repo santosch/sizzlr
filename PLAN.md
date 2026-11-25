@@ -94,7 +94,8 @@ sizzlr/
     cli.ts                  init | doctor | voices | lint | build | snapshot | render | skill
     config.ts               sizzlr.config.json: load, defaults, validate (zod)
     schema.ts               script.json schema (zod), also emitted as JSON Schema for agents
-    tts.ts                  Kokoro through kokoro-js (Node, ONNX), cache, silence trimming, word timing
+    kokoro.ts               Kokoro-82M on onnxruntime-web (WebAssembly): download, phonemes, inference
+    tts.ts                  speech cache, silence trimming
     timeline.ts             line, word and scene timing
     animate.ts              animation data -> Web Animations script; counters via hf-seek
     compose.ts              page: scenes, captions, speakers, audio, sound effects, fit-to-frame
@@ -223,9 +224,9 @@ limited to bars and straight sequences. The package adds:
 | Dependency | Licence | Note |
 | --- | --- | --- |
 | hyperframes | Apache-2.0 | pinned exactly; sends usage telemetry by default, so sizzlr always sets `DO_NOT_TRACK=1` |
-| kokoro-js, @huggingface/transformers | Apache-2.0 | voices in Node, no Python; onnxruntime-node underneath is MIT |
+| onnxruntime-web | MIT | pinned exactly; runs Kokoro in WebAssembly with threads. Chosen over kokoro-js + transformers.js, whose `onnxruntime-node` downloads CUDA binaries in an install script on Linux x64 (and fails: the URL is gone). The WebAssembly build has no install script, works on every platform Node runs on, and measured ~1.7x faster. Text handling is ported from kokoro-js (Apache-2.0) |
 | Kokoro-82M weights and voices | Apache-2.0 | downloaded from Hugging Face on first use, cached; may be mirrored in a sizzlr release later |
-| phonemizer (used by kokoro-js) | labelled Apache-2.0, contains eSpeak NG (GPL-3.0) compiled to WebAssembly | accepted: sizzlr stays MIT, the README states that the voice pipeline uses eSpeak NG under GPL-3.0, and that redistributing sizzlr bundled with it means following the GPL for that bundle. Using sizzlr as a CLI is unaffected. Check the licence files in phonemizer before publishing |
+| phonemizer | labelled Apache-2.0, contains eSpeak NG (GPL-3.0) compiled to WebAssembly | accepted: sizzlr stays MIT, the README states that the voice pipeline uses eSpeak NG under GPL-3.0, and that redistributing sizzlr bundled with it means following the GPL for that bundle. Using sizzlr as a CLI is unaffected. Check the licence files in phonemizer before publishing |
 | Geist, Geist Mono | SIL OFL 1.1 | bundled default fonts |
 | mermaid | MIT | renders `diagram` scenes to SVG at build time |
 | d3-scale, d3-shape | ISC | chart scales and paths |
@@ -259,6 +260,7 @@ Milestones 1-4 are done; 5 and 6 are next.
 ## Open questions
 
 - Default style: dialogue for everything, infomercial only on request?
-- Where should videos land for PRs: a comment (needs hosting), an artifact, or just a file?
 
-Settled: published unscoped as `sizzlr`; reading PRs is left to the agent (no `sizzlr pr`).
+Settled: published unscoped as `sizzlr`; reading PRs is left to the agent (no `sizzlr pr`). Videos
+are files next to the script; the agent takes them wherever the user wants (PR comment, chat,
+folder) with its own tools, and sizzlr does no hosting.

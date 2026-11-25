@@ -17,6 +17,7 @@ Read `PLAN.md` first: it is the design, the decisions and the milestones.
 - `src/cli.ts` is the entry point; `src/build.ts` runs speech, timeline, compose and render.
 - `src/script.ts` and `src/config.ts` hold the zod schemas; `schema/` is generated from them with
   `node src/cli.ts schema --out schema` (CI fails when it is stale).
+- `src/kokoro.ts` runs the voice model (download, phonemes, inference); `src/tts.ts` caches speech.
 - `src/scenes/` has one renderer per element, registered in `src/scenes/registry.ts`.
 - `runtime/player.js` runs inside the page: animations, counters, Mermaid, custom scenes.
 - `styles/` is the page CSS (tokens only, no literal colours); `skills/sizzlr/SKILL.md` is the
@@ -79,11 +80,13 @@ TypeScript, ESM, Node 22+.
 - Always run HyperFrames with `DO_NOT_TRACK=1` (it sends usage telemetry by default).
 - Node's built-in `fetch` ignores `HTTPS_PROXY`; the CLI installs undici's `EnvHttpProxyAgent`
   when a proxy is set, so the model download works behind one.
-- `onnxruntime-node` tries to download CUDA binaries on Linux x64 during install; the repo's
-  `.npmrc` skips that (`ONNXRUNTIME_NODE_INSTALL_CUDA=skip` does the same elsewhere).
+- Voices run on `onnxruntime-web` (WebAssembly) in `src/kokoro.ts`, not `onnxruntime-node`: the
+  native package downloads CUDA binaries in its install script on Linux x64, and that download
+  fails. Avoid dependencies whose install scripts download anything.
+- `hyperframes` and `onnxruntime-web` are pinned exactly; bump them on purpose, with a render.
 - Voice model downloads come from Hugging Face: `huggingface.co`, `*.hf.co`,
   `cdn-lfs.huggingface.co` must be reachable.
-- Chrome and FFmpeg are expected on the system; `npx hyperframes doctor` checks both.
+- Chrome and FFmpeg are expected on the system; `node src/cli.ts doctor` checks both.
 
 ## Git
 

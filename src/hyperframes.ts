@@ -3,6 +3,7 @@ import { readdir } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { promisify } from "node:util";
+import { z } from "zod";
 
 const run = promisify(execFile);
 const require = createRequire(import.meta.url);
@@ -26,8 +27,15 @@ export const snapshot = async ({ project, output, at }: { project: string; outpu
   return (await readdir(output)).filter((f) => /^contact-sheet(-\d+)?\.jpg$/.test(f)).toSorted().map((f) => join(output, f));
 };
 
-/** HyperFrames' own environment check, as JSON when it offers it. */
-export const doctorReport = async () => {
-  const { stdout } = await hyperframes(["doctor"]).catch((error: { stdout?: string }) => ({ stdout: error.stdout ?? "" }));
-  return stdout;
+const checkSchema = z.object({ name: z.string(), ok: z.boolean(), detail: z.string(), hint: z.string().optional() });
+
+/** The checks of HyperFrames' own doctor that rendering needs; the rest are for its other features. */
+const NEEDED = ["FFmpeg", "FFprobe", "Chrome"];
+
+/** FFmpeg, FFprobe and Chrome as HyperFrames sees them, each with its fix for this platform. */
+export const renderChecks = async () => {
+  // `doctor` exits non-zero when any of its checks fail, including ones sizzlr doesn't need.
+  const { stdout } = await hyperframes(["doctor", "--json"]).catch((error: { stdout?: string }) => ({ stdout: error.stdout ?? "" }));
+  const { checks } = z.object({ checks: z.array(checkSchema) }).parse(JSON.parse(stdout));
+  return NEEDED.map((name) => checks.find((c) => c.name === name) ?? { name, ok: false, detail: "not checked by HyperFrames", hint: undefined });
 };

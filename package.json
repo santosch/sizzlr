@@ -53,9 +53,10 @@
     "d3-scale": "^4.0.3",
     "d3-shape": "^3.2.1",
     "geist": "^1.9.2",
-    "hyperframes": "^0.9.91",
-    "kokoro-js": "^1.2.1",
+    "hyperframes": "0.9.91",
     "mermaid": "^12.3.0",
+    "onnxruntime-web": "1.31.1",
+    "phonemizer": "^1.2.1",
     "ts-pattern": "^5.9.2",
     "undici": "^8.13.1",
     "zod": "^4.6.7"

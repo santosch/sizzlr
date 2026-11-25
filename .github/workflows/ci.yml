@@ -6,7 +6,6 @@ on:
   pull_request:
 
 env:
-  ONNXRUNTIME_NODE_INSTALL_CUDA: skip
   DO_NOT_TRACK: "1"
 
 jobs:

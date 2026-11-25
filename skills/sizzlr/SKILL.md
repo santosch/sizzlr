@@ -123,8 +123,9 @@ never share one. `sizzlr voices` lists the voices.
    poster and a `.gif` teaser next to the script.
 
 Rendering takes roughly two to three times the video's length. Hand over the MP4 with two lines on
-what it covers and what it leaves out. Don't commit the outputs or the `<name>.sizzlr/` folder
-unless asked.
+what it covers and what it leaves out. If the user wants it somewhere (a PR comment, a chat, a
+shared folder), take it there with the tools you have. Don't commit the outputs or the
+`<name>.sizzlr/` folder unless asked.
 
 ## Script skeleton
 

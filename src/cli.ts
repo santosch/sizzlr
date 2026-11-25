@@ -8,11 +8,12 @@ import { z } from "zod";
 import { build, render, scriptPath } from "./build.ts";
 import { packageRoot } from "./compose.ts";
 import { configSchema } from "./config.ts";
-import { doctorReport, snapshot } from "./hyperframes.ts";
+import { renderChecks, snapshot } from "./hyperframes.ts";
 import { init } from "./init.ts";
 import { lint } from "./lint.ts";
 import { scriptSchema } from "./script.ts";
-import { cacheRoot, listVoices, loadModel } from "./tts.ts";
+import { voices } from "./kokoro.ts";
+import { cacheRoot, loadModel } from "./tts.ts";
 
 const HELP = `sizzlr: plans and pull requests as two-voice review videos
 
@@ -119,7 +120,7 @@ const commands: Record<string, () => Promise<void>> = {
     for (const file of files) console.log(`  ${show(file)}`);
   },
   voices: async () => {
-    for (const voice of await listVoices()) console.log(`${voice.id.padEnd(12)} ${voice.name.padEnd(10)} ${voice.language.padEnd(6)} ${voice.gender.padEnd(7)} grade ${voice.grade}`);
+    for (const voice of voices()) console.log(`${voice.id.padEnd(12)} ${voice.name.padEnd(10)} ${voice.language.padEnd(6)} ${voice.gender.padEnd(7)} grade ${voice.grade}`);
   },
   schema: async () => {
     const all = schemas();
@@ -132,13 +133,21 @@ const commands: Record<string, () => Promise<void>> = {
     console.log(`Wrote ${Object.keys(all).join(", ")} to ${show(values.out)}`);
   },
   doctor: async () => {
-    console.log(`node     ${process.version}`);
-    console.log(`cache    ${cacheRoot()}`);
-    console.log(await doctorReport());
-    process.stdout.write("voices   loading model… ");
+    const line = ({ name, ok, detail, hint }: { name: string; ok: boolean; detail: string; hint?: string }) => {
+      console.log(`${ok ? "✓" : "✗"} ${name.padEnd(8)} ${detail}`);
+      if (!ok && hint) console.log(`  ${"".padEnd(8)} ${hint}`);
+      return ok;
+    };
+    const major = Number(process.versions.node.split(".")[0]);
+    const results = [line({ name: "Node.js", ok: major >= 22, detail: process.version, hint: "sizzlr needs Node.js 22 or newer: https://nodejs.org" })];
+    for (const check of await renderChecks()) results.push(line(check));
     const started = Date.now();
-    await loadModel();
-    console.log(`ok (${((Date.now() - started) / 1000).toFixed(1)} s)`);
+    const voices = await loadModel().then(
+      () => ({ ok: true, detail: `ready in ${((Date.now() - started) / 1000).toFixed(1)} s, cached in ${cacheRoot()}` }),
+      (error: unknown) => ({ ok: false, detail: error instanceof Error ? error.message : String(error) }),
+    );
+    results.push(line({ name: "Voices", ...voices, hint: "The model comes from huggingface.co on first use; check the network or HTTPS_PROXY." }));
+    if (results.includes(false)) process.exit(1);
   },
 };
 
