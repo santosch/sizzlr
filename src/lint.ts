@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { isAbsolute, resolve } from "node:path";
 import { match } from "ts-pattern";
 import { scriptSchema, type Scene, type Script } from "./script.ts";
-import { plain, sum } from "./text.ts";
+import { markerCount, plain, sum } from "./text.ts";
 
 export type Finding = { level: "error" | "warning"; where: string; message: string };
 
@@ -41,6 +41,17 @@ const refs = (scene: Scene): number[] => {
   return ats.filter((n): n is number => n !== undefined);
 };
 
+/** Fields where `==` means something else (code, Mermaid arrows, HTML) or is never shown (`say`). */
+const NOT_SHOWN_AS_TEXT = new Set(["code", "mermaid", "html", "css", "render", "say", "file", "image"]);
+
+/** Paths of on-screen texts that leave a ==mark== open. */
+const openMarkers = (value: unknown, path: string): string[] => {
+  if (typeof value === "string") return markerCount(value) % 2 === 1 ? [path] : [];
+  if (Array.isArray(value)) return value.flatMap((inner, i) => openMarkers(inner, `${path}[${i}]`));
+  if (!value || typeof value !== "object") return [];
+  return Object.entries(value).flatMap(([key, inner]) => (NOT_SHOWN_AS_TEXT.has(key) ? [] : openMarkers(inner, `${path}.${key}`)));
+};
+
 const wordCount = (scene: Scene) => sum(scene.lines.map((l) => plain(l.say ?? l.text).split(/\s+/).length));
 
 /** Rough length of the video, from word counts and chapter holds. */
@@ -62,6 +73,7 @@ export const lint = (raw: unknown, scriptDir: string): { script?: Script; findin
       const words = plain(line.say ?? line.text).split(/\s+/).length;
       if (words > MAX_LINE_WORDS) add("warning", `${where(i, scene)}.lines[${li}]`, `${words} words; split lines over ${MAX_LINE_WORDS} words`);
     });
+    for (const path of openMarkers(scene, where(i, scene))) add("error", path, "unpaired `==`; marks open and close with `==` on both sides");
     for (const at of refs(scene)) if (at >= Math.max(1, scene.lines.length)) add("warning", where(i, scene), `refers to line ${at}, but the scene has ${scene.lines.length} line(s)`);
     if (scene.lines.length === 0 && scene.type !== "chapter") add("warning", where(i, scene), "has no lines; nothing is said while it is on screen");
     const crowd = crowding(scene);

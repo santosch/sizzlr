@@ -53,4 +53,12 @@ describe("lint", () => {
     const scenes = Array.from({ length: 12 }, (_, i) => ({ type: i % 2 ? "punch" : "title", ...(i % 2 ? { text: "x" } : { title: "x" }), lines: [say(line)[0], say(line)[0]] }));
     expect(messages(base(scenes, { maxSeconds: 60 })).some((m) => m.includes("over the 60 s target"))).toBe(true);
   });
+
+  it("errors on unpaired highlight markers but not on code or Mermaid", () => {
+    const found = messages(base([
+      { type: "punch", text: "Search, ==finally fast.", lines: say() },
+      { type: "diagram", mermaid: "flowchart LR\n  A ==> B", lines: say() },
+    ]));
+    expect(found).toEqual(["error: unpaired `==`; marks open and close with `==` on both sides"]);
+  });
 });
