@@ -13,10 +13,26 @@ Run the CLI with `npx -y sizzlr@0 <command>` (or `sizzlr <command>` when it is i
 ## 1. Read the source, pick what matters
 
 Read the whole plan, or the whole PR: description, diff, review comments, test output. For a PR,
-fetch it yourself (`gh pr view`, `gh pr diff`, the GitHub tools you have, or the local branch).
+fetch it yourself with the GitHub tools you have, or:
+
+- `gh pr view <n> --json title,body,comments,reviews,files` (plain `gh pr view --comments` fails
+  on some repositories)
+- `gh pr diff <n>`, and `gh pr diff <n> --name-only` for the file list
+- `gh api repos/<owner>/<repo>/pulls/<n>/comments` for review threads on lines of code
 
 Pick what a reviewer or teammate must take away: the problem, the change, the decisions worth a
 second look, the evidence, what is still open.
+
+**Big PRs** (dozens of files, many commits): read the description and the file list first, then
+the files that carry the change. Generated code, lockfiles, licence audits, renames and config
+boilerplate rarely belong in the video. Pick three to five things and say in the hand-over what
+you left out.
+
+**When the description and the code disagree, the code wins.** Show what the code does, and name
+the mismatch as an open item and in your hand-over, since the author will want to fix it.
+
+**Screenshots** come from the source (the PR description, the plan, files in the repo). Leave out
+any that show personal or customer data such as names or email addresses.
 
 **Every fact, number, name and code line on screen or in speech comes from the source.** No
 rounding that changes meaning, no invented benchmarks, file names, UI labels or quotes. Code on
@@ -26,13 +42,14 @@ screen is copied from the diff. A UI illustration only shows what the source des
 
 | Style | Cast | Length | Good for |
 | --- | --- | --- | --- |
-| Dialogue | reviewer + author | 30-90 s per PR | PRs, rule and design changes |
+| Dialogue | reviewer + author | 30-90 s per PR, up to 2-3 min for a big one | PRs, rule and design changes |
 | Infomercial (`"theme": "dark"`) | host + sceptic | 45-75 s | measurable wins: speed, size, cost, crashes |
 | Walkthrough | reviewer + author | 2-10 min, in chapters | plans, specs, big features |
 | Short (`"format": "portrait"`) | one narrator | 30-60 s | chat apps, phones |
 
-Long is fine when the content needs it; set `maxSeconds`. Over two minutes, use 3-8 `chapter`
-scenes and end with what is open or next.
+Long is fine when the content needs it; set `maxSeconds`. Over two and a half minutes, use 3-8
+`chapter` scenes and end with what is open or next. Speech runs about three words per second plus
+a little per scene; `sizzlr lint` prints the estimate and the longest scenes.
 
 ## 3. The element catalogue
 
@@ -62,11 +79,30 @@ fewer elements, or `custom`; never a wrong one.
 
 Two scenes of the same type in a row is a smell; three is an error.
 
+What fits on screen: `stats` and `checks` values of a few characters ("214", "1.8 s", "~1.3 MB");
+`chain` up to 6 nodes of one to four words each; `code` lines up to about 90 characters (lint
+warns). Snapshots show what doesn't fit; lint can't see everything.
+
+### `punch`
+
+The words of `text` land one by one as they are spoken in the scene's first line (or `line`), so
+the line should open with them: `"text": "Search, ==finally fast.=="` with the line "Search,
+finally fast. Give me two minutes." Lint warns when they are spoken late or not at all.
+
+### `code`
+
+Copy the lines from the diff. You may drop leading indentation and break a long line where a
+formatter would; never change a token. Two distant parts of one file can share a card with a
+`ctx` line `// …` between them. In a new file every line is added: mark only the lines that are the
+point as `add` and the rest `ctx`.
+
 ### `diagram`
 
-`mermaid` holds Mermaid source. Nodes appear as their label is spoken, edges draw in after them.
-Keep it to 4-9 nodes with short labels; `flowchart LR` fits a landscape video, `flowchart TD` a
-portrait one.
+`mermaid` holds Mermaid source. A node appears when the first two words of its label (of three
+letters or more) are spoken in a row, or its only such word; so say the labels as they are
+written. Nodes nobody names appear in order across the scene. Edges draw once both their nodes are
+on screen, with their labels. Keep it to 4-9 nodes with short labels; `flowchart LR` fits a
+landscape video, `flowchart TD` a portrait one. Check the reveals with `snapshot --at`.
 
 ### `custom`
 
@@ -81,6 +117,65 @@ For motion that attributes can't express, `render` is the body of a function `(t
 on every frame with the scene's time in seconds; set styles from `t`, never from the clock. Nothing
 may load from the network; put images next to the script and reference them relatively.
 
+### Fields of every element
+
+Generated from the schema; `sizzlr schema` prints the full JSON Schema.
+
+<!-- elements:start (generated from the schema by `npm run generate`; do not edit) -->
+
+**`Line`** `{ who: string, text: string, say?: string, pauseAfter?: number, punch?: boolean }`
+
+**`Tone`** `"plain" | "good" | "warn" | "bad" | "accent" | "hatch"`
+
+Timing: `at` is the index of the scene's line (0-based) on which an item appears; `word` is the word in that line, counted 0-based in `text` with `==` removed (not in `say`). `subAt`, `captionAt`, `footnoteAt`, `stickerAt` and `zoomOutAt` are line indexes too.
+
+**`title`** `{ kicker?: string, title: string, subtitle?: string, lines: Line[] }`
+
+**`punch`** `{ text: string, tone?: Tone, line?: int, sub?: string, subAt?: int, lines: Line[] }`
+- `line`: Line whose words the punch text lands on
+
+**`big`** `{ kicker?: string, value: number | string, countFrom?: number, countDuration?: number, prefix?: string, suffix?: string, tone?: Tone, label?: string, footnote?: string, at?: int, word?: int, footnoteAt?: int, lines: Line[] }`
+
+**`chart`** `{ heading: string, kind?: "bar" | "line" | "area", unit?: string, max?: number, stack?: boolean, series?: { name: string, tone?: Tone }[], categories: { label: string, values: number[], labels?: string[], tones?: Tone[], at?: int, word?: int }[], limit?: { value: number, label: string, at?: int }, note?: { text: string, at?: int }, stagger?: number, lines: Line[] }`
+- `stack`: Stack a category's values (bars only)
+- `categories[].labels`: Display text per value, e.g. '3,062 ms'
+
+**`shot`** `{ image: string, url?: string, heading?: string, focus?: { at?: int, word?: int, x: number, y: number, w: number, h: number, label?: string, tone?: Tone, zoom?: number }[], zoomOutAt?: int, lines: Line[] }`
+- `image`: Path to a PNG or JPEG, relative to the script
+- `url`: Text in the browser frame's address bar
+
+**`compare`** `{ heading: string, panels: ({ label: string, at?: int, word?: int, blocks: ({ kind: "page", text: string, size: number, annot?: string } | { kind: "card", text: string, size: number, annot?: string, custom?: boolean, lines?: int } | { kind: "text", text: string } | { kind: "button", text: string, primary?: boolean })[], verdicts?: { text: string, tone: Tone, at: int }[] })[], lines: Line[] }`
+
+**`stats`** `{ heading: string, items: { value: string, label: string, tone?: Tone, at?: int, word?: int }[], lines: Line[] }`
+
+**`chips`** `{ heading: string, items: { label: string, at?: int, word?: int }[], lines: Line[] }`
+
+**`code`** `{ heading: string, file: string, code: ({ kind?: "add" | "del" | "ctx", text: string, at?: int, word?: int })[], callouts?: { text: string, at?: int, word?: int }[], lines: Line[] }`
+
+**`checks`** `{ heading: string, items: { value: string, label: string, tone?: Tone, at?: int, word?: int, sticker?: string, stickerAt?: int }[], lines: Line[] }`
+
+**`decisions`** `{ heading: string, items: { topic: string, after: string, why?: string, at?: int, word?: int }[], lines: Line[] }`
+
+**`todo`** `{ heading: string, items: { label: string, tag?: string, at?: int, word?: int }[], lines: Line[] }`
+
+**`chain`** `{ heading: string, nodes: { label: string, kicker?: string, note?: string, tone?: Tone, at?: int, word?: int }[], caption?: string, captionAt?: int, lines: Line[] }`
+
+**`layers`** `{ heading: string, items: { title: string, who: string, badge?: string, at?: int, word?: int }[], caption?: string, captionAt?: int, lines: Line[] }`
+
+**`chapter`** `{ title: string, hold?: number, lines: Line[] }`
+
+**`outro`** `{ title: string, subtitle?: string, stamp?: string, lines: Line[] }`
+
+**`diagram`** `{ heading?: string, mermaid: string, lines: Line[] }`
+- `mermaid`: Mermaid source: flowchart, sequenceDiagram, stateDiagram-v2, erDiagram, ...
+
+**`custom`** `{ html: string, css?: string, render?: string, lines: Line[] }`
+- `html`: Scene markup; elements with data-at / data-word / data-anim appear as they are spoken
+- `css`: Scoped to this scene; may use the theme tokens such as var(--accent)
+- `render`: Body of a function (t, root) called with the scene time on every frame
+
+<!-- elements:end -->
+
 ## 4. Write the lines
 
 - Spoken English, short sentences, one idea per line, 6-22 words (lint warns over 26).
@@ -91,14 +186,14 @@ may load from the network; put images next to the script and reference them rela
   beats five. Mock the code, the warning count, the size; never a person.
 - `"punch": true` zooms and shakes the scene on the line's first word. 1-3 per video.
 - `pauseAfter` (seconds) adds a beat after a punchline; 0.2-0.4 is plenty.
-- Speech runs about three words per second.
 
 ## 5. Make it land on the words
 
 Each scene holds the lines spoken while it is on screen. `at` on an item is the index of the
-scene's line on which it appears; `word` also picks the word in that line (0-based). Put each item
-on the word that introduces it. Mark the one phrase per heading that matters with `==double
-equals==`; it gets a marker stroke.
+scene's line on which it appears; `word` also picks the word in that line, counted from 0 in the
+line's `text` (not `say`). Every item that takes `at` takes `word` too. Put each item on the word
+that introduces it. Mark the one phrase per heading that matters with `==double equals==`; it gets
+a marker stroke, and punctuation may follow it (`==this==.`).
 
 ## 6. Cast
 
@@ -114,18 +209,24 @@ never share one. `sizzlr voices` lists the voices.
 
 ## 7. Check the facts, then build, look and render
 
-1. Fact check: list every number, name and code line in the script next to the line of the source
-   it comes from. Fix or drop anything without a source.
+1. Fact check: write `FACTCHECK.md` next to the script, listing every number, name and code line
+   in the script with the line of the source it comes from. Fix or drop anything without a source.
+   This step catches real mistakes; don't skip it.
 2. `sizzlr lint <dir>`: fix every error, read every warning.
-3. `sizzlr snapshot <dir>`: builds the project and writes a contact sheet with one still per scene.
-   Look at it: nothing overlapping or cut off, every scene showing its element.
+3. `sizzlr snapshot <dir>`: builds the project (the first build speaks every line, a few minutes
+   for a long script; later builds reuse the speech) and writes a contact sheet with one still
+   near the end of each scene. Look at it: nothing overlapping or cut off, every scene showing its
+   element. Things that move don't show at the end of a scene: check `shot` zooms, `punch` words
+   and `diagram` reveals with `sizzlr snapshot <dir> --at 3.5,12,20` (seconds; `timings.json` in
+   `<name>.sizzlr/` lists when each scene starts and ends).
 4. `sizzlr render <dir>`: writes `<name>.mp4`, `.vtt` subtitles, `.transcript.md`, a `.png`
-   poster and a `.gif` teaser next to the script.
+   poster and a `.gif` teaser next to the script. `<name>` is the script's folder name.
 
-Rendering takes roughly two to three times the video's length. Hand over the MP4 with two lines on
-what it covers and what it leaves out. If the user wants it somewhere (a PR comment, a chat, a
-shared folder), take it there with the tools you have. Don't commit the outputs or the
-`<name>.sizzlr/` folder unless asked.
+Build and render print progress as they go. Rendering takes about one and a half to three times
+the video's length. Hand over the MP4 with two lines on what it covers, what it leaves out, and any
+place where the source contradicts itself. If the user wants it somewhere (a PR comment, a chat, a
+shared folder), take it there with the tools you have. Don't commit the outputs, `FACTCHECK.md` or
+the `<name>.sizzlr/` folder unless asked.
 
 ## Script skeleton
 
@@ -137,11 +238,10 @@ shared folder), take it there with the tools you have. Don't commit the outputs 
   "source": "PR #123",
   "cast": { "rev": { "name": "Max", "role": "Reviewer" }, "auth": { "name": "Ava", "role": "Author" } },
   "scenes": [
-    { "type": "punch", "text": "The ==claim==, short.", "lines": [{ "who": "rev", "text": "..." }] },
+    { "type": "punch", "text": "The ==claim==, short.", "lines": [{ "who": "rev", "text": "The claim, short. And then the rest of the line." }] },
     { "type": "outro", "title": "Where to read more", "lines": [{ "who": "auth", "text": "..." }] }
   ]
 }
 ```
 
-`sizzlr schema` prints the full JSON schema with every field. Examples:
-https://github.com/santosch/sizzlr/tree/main/examples
+Examples: https://github.com/santosch/sizzlr/tree/main/examples

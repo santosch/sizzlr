@@ -15,8 +15,9 @@ Read `PLAN.md` first: it is the design, the decisions and the milestones.
 ## Layout
 
 - `src/cli.ts` is the entry point; `src/build.ts` runs speech, timeline, compose and render.
-- `src/script.ts` and `src/config.ts` hold the zod schemas; `schema/` is generated from them with
-  `node src/cli.ts schema --out schema` (CI fails when it is stale).
+- `src/script.ts` and `src/config.ts` hold the zod schemas. `npm run generate` writes `schema/` and
+  the element reference in `skills/sizzlr/SKILL.md` (`src/elements.ts`) from them; CI fails when
+  either is stale.
 - `src/kokoro.ts` runs the voice model (download, phonemes, inference); `src/tts.ts` caches speech.
 - `src/scenes/` has one renderer per element, registered in `src/scenes/registry.ts`.
 - `runtime/player.js` runs inside the page: animations, counters, Mermaid, custom scenes.

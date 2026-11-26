@@ -44,9 +44,10 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "lint": "oxlint src test",
+    "lint": "oxlint src test scripts",
     "test": "vitest run",
     "check": "npm run typecheck && npm run lint && npm run test",
+    "generate": "node src/cli.ts schema --out schema && node scripts/update-skill.ts",
     "prepublishOnly": "npm run check && npm run build"
   },
   "dependencies": {
