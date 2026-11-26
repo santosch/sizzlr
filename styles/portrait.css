@@ -10,7 +10,7 @@ h2 { font-size: 64px; }
 .bignum { font-size: 220px; }
 .row { flex-direction: column; gap: 24px; }
 .stat { display: flex; align-items: baseline; gap: 28px; padding: 32px 40px; }
-.stat .value { font-size: 120px; }
+.stat .value { font-size: min(120px, calc(100cqi / (var(--chars) * 0.62))); }
 .stat .label { margin-top: 0; }
 .chips { flex-direction: column; align-items: flex-start; }
 .tiles { grid-template-columns: 1fr 1fr; }

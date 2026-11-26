@@ -9,6 +9,13 @@ export const heading = (ctx: SceneContext, text: string) => {
 };
 
 /** A number that counts up from zero when it is plain digits; shown as written otherwise. */
+/** The value as it ends up on screen; counters print thousands separators. */
+const shown = (value: string) => (NUMBER.test(value) ? Number(value).toLocaleString("en-US") : value);
+
+/** A value cell sized by its length, so the CSS can shrink long values to fit their tile. */
+const valueCell = (ctx: SceneContext, sel: string, value: string, time: number, extra = "") =>
+  `<div class="value${extra}" style="--chars:${Math.max(2, shown(value).length)}">${countable(ctx, sel, value, time)}</div>`;
+
 const countable = (ctx: SceneContext, sel: string, value: string, time: number) => {
   if (!NUMBER.test(value)) return esc(value);
   ctx.motion.count(sel, 0, Number(value), time, 0.8);
@@ -19,7 +26,7 @@ export const stats: SceneRenderer<"stats"> = (ctx, s) => {
   const times = staggered(s.items, ctx, 0.15);
   const items = s.items.map((it, i) => {
     ctx.motion.reveal(`#${ctx.id} .stat-${i}`, times[i]!, { opacity: 0, y: 60, scale: 0.9 }, "back.out", 0.5);
-    return `<div class="stat stat-${i} tone-${it.tone ?? "plain"}"><div class="value">${countable(ctx, `#${ctx.id} .stat-${i} .value`, it.value, times[i]!)}</div><div class="label">${ctx.rich(it.label, times[i])}</div></div>`;
+    return `<div class="stat stat-${i} tone-${it.tone ?? "plain"}">${valueCell(ctx, `#${ctx.id} .stat-${i} .value`, it.value, times[i]!)}<div class="label">${ctx.rich(it.label, times[i])}</div></div>`;
   });
   return `<div class="stack">${heading(ctx, s.heading)}<div class="row">${items.join("")}</div></div>`;
 };
@@ -41,9 +48,9 @@ export const checks: SceneRenderer<"checks"> = (ctx, s) => {
     const time = times[i]!;
     ctx.motion.reveal(`#${ctx.id} .tile-${i}`, time, { opacity: 0, y: 40, scale: 0.9 }, "back.out", 0.45);
     if (it.sticker) ctx.motion.reveal(`#${ctx.id} .tile-${i} .sticker`, ctx.at(it.stickerAt ?? it.at) + 0.2, { opacity: 0, scale: 2.4, rotationTo: -6 }, "back.out", 0.3);
-    return `<div class="tile tile-${i} tone-${it.tone ?? "plain"}"><div class="value${NUMBER.test(it.value) ? "" : " word"}">${countable(ctx, `#${ctx.id} .tile-${i} .value`, it.value, time)}</div><div class="label">${esc(it.label)}</div>${it.sticker ? `<div class="sticker">${esc(it.sticker)}</div>` : ""}</div>`;
+    return `<div class="tile tile-${i} tone-${it.tone ?? "plain"}">${valueCell(ctx, `#${ctx.id} .tile-${i} .value`, it.value, time, NUMBER.test(it.value) ? "" : " word")}<div class="label">${ctx.rich(it.label)}</div>${it.sticker ? `<div class="sticker">${esc(it.sticker)}</div>` : ""}</div>`;
   });
-  return `<div class="stack">${heading(ctx, s.heading)}<div class="tiles">${items.join("")}</div></div>`;
+  return `<div class="stack">${heading(ctx, s.heading)}<div class="tiles" style="--n:${Math.min(4, items.length)}">${items.join("")}</div></div>`;
 };
 
 export const decisions: SceneRenderer<"decisions"> = (ctx, s) => {

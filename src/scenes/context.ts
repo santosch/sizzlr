@@ -34,10 +34,13 @@ export const createMarks = (motion: Motion) => {
     if (time !== undefined) motion.tween(`#${id} i`, { scaleX: 0 }, { scaleX: 1 }, time + 0.3, 0.45, "power3.out");
     return `<span class="mark" id="${id}">${inner}<i></i></span>`;
   };
-  const rich = (text: string, time?: number) => esc(text).replace(/==(.+?)==/g, (_, inner: string) => mark(inner, time));
+  const rich = (text: string, time?: number) => keepTogether(esc(text)).replace(/==(.+?)==/g, (_, inner: string) => mark(inner, time));
   const word = (w: MarkedWord, time?: number) => (w.marked ? mark(esc(w.w), time) : esc(w.w));
   return { rich, word };
 };
+
+/** Dates, versions and times ("2026-09-30", "1.2.3", "10:30") never break across lines. */
+const keepTogether = (html: string) => html.replace(/\d+(?:[-/.:]\d+)+/g, (m) => `<span class="nobr">${m}</span>`);
 
 export const sceneTime = (scene: TimedScene) => (at?: number, word?: number) => timeAt(scene, at, word);
 

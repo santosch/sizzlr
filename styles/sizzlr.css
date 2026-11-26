@@ -23,6 +23,7 @@ html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--
 .subtitle { font-size: 40px; color: var(--muted); }
 h2 { font-size: 64px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; }
 .tw, .pw, .cw { display: inline-block; }
+.nobr { white-space: nowrap; }
 .mark { position: relative; isolation: isolate; white-space: nowrap; }
 .mark i { position: absolute; left: -0.08em; right: -0.08em; bottom: 0.04em; height: 0.36em; background: var(--highlight); z-index: -1; border-radius: 0.08em; transform-origin: 0 50%; }
 .caption { font-size: 36px; font-weight: 500; }
@@ -52,16 +53,17 @@ h2 { font-size: 64px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.
 
 /* Lists */
 .row { display: flex; gap: 32px; }
-.stat { flex: 1; padding: 44px 48px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
-.stat .value { font-size: 150px; font-weight: 600; line-height: 1; letter-spacing: -0.04em; color: var(--tone, var(--ink)); }
+.stat { flex: 1; min-width: 0; container-type: inline-size; padding: 44px 48px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+/* Long values shrink to their box: about 0.62em per character in the display font. */
+.stat .value { white-space: nowrap; font-size: min(150px, calc(100cqi / (var(--chars) * 0.62))); font-weight: 600; line-height: 1; letter-spacing: -0.04em; color: var(--tone, var(--ink)); }
 .stat .label { margin-top: 16px; font-size: 34px; color: var(--muted); }
 .chips { display: flex; flex-wrap: wrap; gap: 20px; }
 .chip { display: flex; align-items: center; gap: 16px; padding: 22px 30px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); font-size: 38px; font-weight: 500; }
 .chip svg { color: var(--accent); flex: none; }
-.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px; }
-.tile { position: relative; padding: 40px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); min-height: 300px; }
-.tile .value { font-size: 112px; font-weight: 600; line-height: 1; letter-spacing: -0.04em; color: var(--tone, var(--ink)); }
-.tile .value.word { font-size: 76px; padding-top: 20px; }
+.tiles { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 28px; }
+.tile { position: relative; container-type: inline-size; padding: 40px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); min-height: 300px; }
+.tile .value { white-space: nowrap; font-size: min(112px, calc(100cqi / (var(--chars) * 0.62))); font-weight: 600; line-height: 1; letter-spacing: -0.04em; color: var(--tone, var(--ink)); }
+.tile .value.word { font-size: min(76px, calc(100cqi / (var(--chars) * 0.62))); padding-top: 20px; }
 .tile .label { margin-top: 20px; font-size: 30px; color: var(--muted); }
 .sticker { position: absolute; right: -18px; top: -52px; padding: 14px 20px; background: var(--warn-soft); color: var(--warn); font-size: 26px; font-weight: 600; border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08); }
 .decs { display: flex; flex-direction: column; }
@@ -84,13 +86,16 @@ h2 { font-size: 64px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.
 .lbadge { font-size: 22px; font-weight: 600; padding: 8px 14px; border-radius: 8px; background: var(--fill); white-space: nowrap; }
 
 /* Flows */
-.chain { display: flex; align-items: center; flex-wrap: wrap; gap: 22px 18px; }
-.node { font-size: 42px; font-weight: 500; padding: 26px 34px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); display: flex; flex-direction: column; gap: 4px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06); }
+/* One row: a wrapped chain leaves an arrow pointing at nothing. Nodes wrap their text instead, never below their longest word. */
+.chain { display: flex; align-items: center; gap: 18px; }
+.chain.long { gap: 14px; }
+.chain.long .node { font-size: 32px; padding: 20px 24px; }
+.node { flex: 0 1 auto; font-size: 42px; font-weight: 500; padding: 26px 34px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); display: flex; flex-direction: column; gap: 4px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06); }
 .node em { font-style: normal; font-size: 22px; color: var(--accent); font-family: var(--mono); }
 .node small { font-size: 26px; font-weight: 400; color: var(--muted); }
 .node.tone-accent { border-color: var(--accent); background: var(--accent-soft); }
 .node.tone-good, .node.tone-bad, .node.tone-warn { border-color: var(--tone); }
-.arrow { font-size: 40px; color: var(--accent); }
+.arrow { flex: none; font-size: 40px; color: var(--accent); }
 .diagram { display: flex; justify-content: center; }
 .diagram svg { width: 100% !important; max-width: 1640px !important; height: auto; max-height: 560px; }
 .mermaid-src { display: none; }
