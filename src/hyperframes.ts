@@ -1,6 +1,6 @@
 import { execFile, spawn } from "node:child_process";
 import { createInterface } from "node:readline";
-import { readdir } from "node:fs/promises";
+import { readdir, rm } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { promisify } from "node:util";
@@ -37,6 +37,8 @@ export const renderVideo = async ({ project, output, quality, fps, onProgress }:
 
 /** Stills of the project at the given times, plus contact sheets that tile them. */
 export const snapshot = async ({ project, output, at }: { project: string; output: string; at: number[] }) => {
+  // Stills from an earlier run would sit next to the new ones and look current.
+  await rm(output, { recursive: true, force: true });
   await hyperframes(["snapshot", project, "--at", at.join(","), "-o", output, "--no-end"]);
   // Long videos get several sheets: contact-sheet-1.jpg, contact-sheet-2.jpg, ...
   return (await readdir(output)).filter((f) => /^contact-sheet(-\d+)?\.jpg$/.test(f)).toSorted().map((f) => join(output, f));

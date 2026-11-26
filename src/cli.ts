@@ -22,8 +22,9 @@ Usage
                                  install the agent skill and write sizzlr.config.json
   sizzlr lint <script>           check a script before building it
   sizzlr build <script>          speak the lines and write the HyperFrames project
-  sizzlr snapshot <script> [--at 1,4,9]
-                                 build, then save stills as a contact sheet
+  sizzlr snapshot <script> [--at 1.5,4,9]
+                                 build, then save stills as a contact sheet; --at takes
+                                 times in seconds (default: one still per scene)
   sizzlr render <script> [--quality draft|standard|high] [--no-extras]
                                  build and render the MP4, subtitles, transcript,
                                  poster and GIF teaser next to the script
