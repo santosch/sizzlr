@@ -138,10 +138,30 @@
     },
   });
 
-  const spokenTime = (timing, label, after) => {
-    const keys = label.split(/\s+/).map(norm).filter((w) => w.length >= 3);
-    for (const line of timing.lines) for (const w of line.words) if (w.at >= after && keys.includes(norm(w.w))) return w.at;
+  // Words of three letters or more; short ones ("a", "to", "of") say nothing about which node is meant.
+  const keyWords = (text) => text.split(/\s+/).map(norm).filter((w) => w.length >= 3);
+
+  // A node appears when the first two key words of its label are spoken in a row (or its only one),
+  // so "session" alone doesn't reveal "Session worktree".
+  const spokenTime = (timing, label) => {
+    const keys = keyWords(label).slice(0, 2);
+    if (keys.length === 0) return undefined;
+    const spoken = timing.lines.flatMap((line) => line.words.flatMap((w) => keyWords(w.w).map((key) => ({ key, at: w.at }))));
+    for (let i = 0; i + keys.length <= spoken.length; i++) {
+      if (keys.every((key, k) => spoken[i + k].key === key)) return spoken[i + keys.length - 1].at;
+    }
     return undefined;
+  };
+
+  // Flowchart ids: nodes are "<svg id>-flowchart-<node>-<n>", edges "L_<from>_<to>_<n>"; node ids may
+  // hold underscores themselves, so the split is the one where both halves are known nodes.
+  const nodeKey = (node) => /-flowchart-(.+)-\d+$/.exec(node.id)?.[1];
+  const edgeEnds = (id, known) => {
+    const inner = /^L_(.+)_\d+$/.exec(id ?? "")?.[1];
+    if (!inner) return undefined;
+    const cuts = [...inner.matchAll(/_/g)].map((m) => m.index);
+    const cut = cuts.find((i) => known.has(inner.slice(0, i)) && known.has(inner.slice(i + 1)));
+    return cut === undefined ? undefined : [inner.slice(0, cut), inner.slice(cut + 1)];
   };
 
   const reveal = (svg, timing) => {
@@ -151,21 +171,30 @@
     const nodeTimes = new Map();
     let last = timing.start;
     nodes.forEach((node, i) => {
-      const t = spokenTime(timing, node.textContent.trim(), timing.start) ?? Math.max(last, slot(i, nodes.length));
-      last = t;
-      const key = (node.id || "").replace(/^[a-z]+-/i, "").replace(/-\d+$/, "");
-      nodeTimes.set(key, t);
+      const t = spokenTime(timing, node.textContent.trim()) ?? Math.max(last, slot(i, nodes.length));
+      last = Math.max(last, t);
+      const key = nodeKey(node);
+      if (key) nodeTimes.set(key, t);
       play(node, [{ opacity: 0 }, { opacity: 1 }], { start: t, dur: 0.35, ease: "power2.out" });
     });
     const edges = [...svg.querySelectorAll("path.flowchart-link, g.edgePaths path, path.transition, path.relationshipLine, line.messageLine0, line.messageLine1")];
-    const labels = [...svg.querySelectorAll("g.edgeLabels g.edgeLabel, text.messageText")];
+    const edgeTimes = new Map();
     edges.forEach((edge, i) => {
-      const ends = [...edge.classList].filter((cls) => /^L[SE]-/.test(cls)).map((cls) => nodeTimes.get(cls.slice(3)));
-      const t = ends.length === 2 && ends.every((v) => v !== undefined) ? Math.max(...ends) + 0.15 : slot(i + 0.5, edges.length);
+      const id = edge.dataset.id ?? edge.id;
+      // An edge is drawn once both its nodes are on screen; edges of other diagram kinds take turns.
+      const ends = edgeEnds(id, nodeTimes);
+      const t = ends ? Math.max(...ends.map((end) => nodeTimes.get(end))) + 0.15 : slot(i + 0.5, edges.length);
+      edgeTimes.set(id, t);
       edge.setAttribute("pathLength", "1");
       edge.style.strokeDasharray = "1";
       play(edge, [{ strokeDashoffset: 1, opacity: 0 }, { strokeDashoffset: 1, opacity: 1, offset: 0.05 }, { strokeDashoffset: 0, opacity: 1 }], { start: t, dur: 0.6, ease: "power2.out" });
-      if (labels[i]) play(labels[i], [{ opacity: 0 }, { opacity: 1 }], { start: t + 0.3, dur: 0.3 });
+    });
+    // Labels name their edge in a data-id; sequence-diagram messages pair with their lines in order.
+    const labels = [...svg.querySelectorAll("g.edgeLabels g.edgeLabel, text.messageText")];
+    labels.forEach((label, i) => {
+      const id = label.querySelector("[data-id]")?.dataset.id;
+      const t = id ? edgeTimes.get(id) : [...edgeTimes.values()][i];
+      if (t !== undefined) play(label, [{ opacity: 0 }, { opacity: 1 }], { start: t + 0.3, dur: 0.3 });
     });
     if (nodes.length === 0 && edges.length === 0) {
       const parts = [...svg.querySelectorAll("g.actor, rect.actor, text.actor, g.entity, g.mindmap-node")];
