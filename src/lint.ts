@@ -2,13 +2,17 @@ import { existsSync } from "node:fs";
 import { isAbsolute, resolve } from "node:path";
 import { match } from "ts-pattern";
 import { scriptSchema, type Scene, type Script } from "./script.ts";
-import { markerCount, plain, sum } from "./text.ts";
+import { markedWords, markerCount, normalizeWord, plain, sum } from "./text.ts";
 
 export type Finding = { level: "error" | "warning"; where: string; message: string };
 
 /** Speech runs at about three words per second at the default speeds. */
 const WORDS_PER_SECOND = 2.9;
 const MAX_LINE_WORDS = 26;
+/** Characters of code that fit the code card's width at its font size. */
+const MAX_CODE_CHARS = { landscape: 90, portrait: 52 };
+/** A punch headline that starts later than this word of its line leaves the screen empty too long. */
+const PUNCH_LATEST_WORD = 4;
 
 const where = (i: number, scene: Scene) => `scenes[${i}] (${scene.type})`;
 
@@ -52,10 +56,24 @@ const openMarkers = (value: unknown, path: string): string[] => {
   return Object.entries(value).flatMap(([key, inner]) => (NOT_SHOWN_AS_TEXT.has(key) ? [] : openMarkers(inner, `${path}.${key}`)));
 };
 
+/** Where each word of a punch headline is spoken in its line, the way the punch scene places them. */
+const punchWordIndexes = (text: string, line: string) => {
+  const spoken = plain(line).split(/\s+/).filter(Boolean).map(normalizeWord);
+  let cursor = 0;
+  return markedWords(text).map((w) => {
+    const found = spoken.findIndex((sw, k) => k >= cursor && sw === normalizeWord(w.w));
+    if (found !== -1) cursor = found + 1;
+    return { word: w.w, at: found };
+  });
+};
+
 const wordCount = (scene: Scene) => sum(scene.lines.map((l) => plain(l.say ?? l.text).split(/\s+/).length));
 
+/** Rough length of one scene, from its word count or its hold. */
+const sceneSeconds = (s: Scene) => wordCount(s) / WORDS_PER_SECOND + (s.type === "chapter" ? s.hold : 0.3);
+
 /** Rough length of the video, from word counts and chapter holds. */
-export const estimateSeconds = (script: Script) => sum(script.scenes.map((s) => wordCount(s) / WORDS_PER_SECOND + (s.type === "chapter" ? s.hold : 0.3)));
+export const estimateSeconds = (script: Script) => sum(script.scenes.map(sceneSeconds));
 
 /** Checks a script against the schema and the element catalogue's rules. */
 export const lint = (raw: unknown, scriptDir: string): { script?: Script; findings: Finding[] } => {
@@ -97,6 +115,19 @@ export const lint = (raw: unknown, scriptDir: string): { script?: Script; findin
       })
       .with({ type: "code" }, (s) => {
         if (s.code.every((c) => c.kind === "ctx")) add("warning", where(i, scene), "no added or removed lines; is this the change?");
+        const max = MAX_CODE_CHARS[script.format];
+        s.code.forEach((c, ci) => {
+          if (c.text.length > max) add("warning", `${where(i, scene)}.code[${ci}]`, `${c.text.length} characters runs off the card (about ${max} fit); drop indentation or wrap it where a formatter would`);
+        });
+      })
+      .with({ type: "punch" }, (s) => {
+        const line = s.lines[s.line ?? 0];
+        if (!line) return;
+        const placed = punchWordIndexes(s.text, line.text);
+        const missing = placed.filter((p) => p.at === -1).map((p) => p.word);
+        if (missing.length > 0) add("warning", where(i, scene), `punch words not spoken in its line: ${missing.join(", ")}; they appear together instead of word by word`);
+        const first = placed.find((p) => p.at !== -1);
+        if (first && first.at > PUNCH_LATEST_WORD) add("warning", where(i, scene), `the punch starts on word ${first.at} of its line, so the screen is empty until then; open the line with it`);
       })
       .otherwise(() => undefined);
 
@@ -107,9 +138,16 @@ export const lint = (raw: unknown, scriptDir: string): { script?: Script; findin
     }
   });
 
-  const seconds = estimateSeconds(script);
+  const seconds = Math.round(estimateSeconds(script));
   const limit = script.maxSeconds ?? (script.format === "portrait" ? 60 : 120);
-  if (seconds > limit) add("warning", "script", `about ${Math.round(seconds)} s, over the ${limit} s target; cut lines or set maxSeconds`);
+  if (seconds > limit) {
+    const longest = script.scenes
+      .map((s, i) => ({ at: where(i, s), seconds: sceneSeconds(s) }))
+      .toSorted((a, b) => b.seconds - a.seconds)
+      .slice(0, 3)
+      .map((s) => `${s.at} ${Math.round(s.seconds)} s`);
+    add("warning", "script", `about ${seconds} s, over the ${limit} s target; cut lines or set maxSeconds. Longest: ${longest.join(", ")}`);
+  }
   const hasChapters = script.scenes.some((s) => s.type === "chapter");
   if (seconds > 150 && !hasChapters) add("warning", "script", "videos over two and a half minutes read better with chapter scenes");
   return { script, findings };

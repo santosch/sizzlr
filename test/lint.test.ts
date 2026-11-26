@@ -7,7 +7,7 @@ const messages = (raw: unknown) => lint(raw, process.cwd()).findings.map((f) => 
 
 describe("lint", () => {
   it("passes a clean script", () => {
-    expect(messages(base([{ type: "punch", text: "Hi", lines: say() }, { type: "outro", title: "Bye", lines: say() }]))).toEqual([]);
+    expect(messages(base([{ type: "punch", text: "Hi", lines: say("Hi there.") }, { type: "outro", title: "Bye", lines: say() }]))).toEqual([]);
   });
 
   it("reports schema errors", () => {
@@ -56,9 +56,21 @@ describe("lint", () => {
 
   it("errors on unpaired highlight markers but not on code or Mermaid", () => {
     const found = messages(base([
-      { type: "punch", text: "Search, ==finally fast.", lines: say() },
+      { type: "punch", text: "Search, ==finally fast.", lines: say("Search, finally fast.") },
       { type: "diagram", mermaid: "flowchart LR\n  A ==> B", lines: say() },
     ]));
     expect(found).toEqual(["error: unpaired `==`; marks open and close with `==` on both sides"]);
+  });
+
+  it("warns on code lines too wide for the card", () => {
+    const code = { type: "code", heading: "H", file: "a.ts", code: [{ kind: "add", text: "x".repeat(95) }], lines: say() };
+    expect(messages(base([code]))).toContain("warning: 95 characters runs off the card (about 90 fit); drop indentation or wrap it where a formatter would");
+  });
+
+  it("warns when a punch lands late or isn't spoken", () => {
+    const late = { type: "punch", text: "Search, finally fast.", lines: say("Today I want to tell you about search, finally fast.") };
+    expect(messages(base([late])).some((m) => m.includes("starts on word 7"))).toBe(true);
+    const unspoken = { type: "punch", text: "Edge cache", lines: say("We cache results at the edge.") };
+    expect(messages(base([unspoken])).some((m) => m.includes("not spoken in its line: cache"))).toBe(true);
   });
 });
