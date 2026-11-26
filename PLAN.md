@@ -254,7 +254,11 @@ Milestones 1-4 are done; 5 and 6 are next.
    Claude Code plugin manifest, `npx skills add` support. Add a fact-check step to the skill: list
    every number in the script with the source line that supports it before building.
 5. **Dogfood.** Five real PRs and two plans from different repos; tune the catalogue and the skill
-   from what goes wrong.
+   from what goes wrong. Round 1 (three large PRs, each scripted by a fresh agent from the skill
+   alone) found unclosed `==` marks, diagram edges drawn before their nodes, chains and stat values
+   that broke on real content, overlapping captions, silent long commands and a skill without
+   element fields; all fixed. Open from round 1: a small key-value `table` element (exit codes,
+   config), and agents can't hear whether a `say` respelling sounds right.
 6. **Publish 0.1.** README with a demo video, docs for config and elements, npm publish.
 
 ## Open questions
