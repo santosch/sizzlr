@@ -272,6 +272,12 @@
                 "minimum": 0,
                 "maximum": 9007199254740991
               },
+              "word": {
+                "description": "Word within that line on which this appears",
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
               "footnoteAt": {
                 "description": "Index of the scene's line on which this appears",
                 "type": "integer",
@@ -420,6 +426,12 @@
                     },
                     "at": {
                       "description": "Index of the scene's line on which this appears",
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "word": {
+                      "description": "Word within that line on which this appears",
                       "type": "integer",
                       "minimum": 0,
                       "maximum": 9007199254740991
@@ -688,6 +700,12 @@
                       "minimum": 0,
                       "maximum": 9007199254740991
                     },
+                    "word": {
+                      "description": "Word within that line on which this appears",
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
                     "blocks": {
                       "minItems": 1,
                       "type": "array",
@@ -918,6 +936,12 @@
                       "type": "integer",
                       "minimum": 0,
                       "maximum": 9007199254740991
+                    },
+                    "word": {
+                      "description": "Word within that line on which this appears",
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
@@ -1097,6 +1121,12 @@
                       "type": "integer",
                       "minimum": 0,
                       "maximum": 9007199254740991
+                    },
+                    "word": {
+                      "description": "Word within that line on which this appears",
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
@@ -1115,6 +1145,12 @@
                     },
                     "at": {
                       "description": "Index of the scene's line on which this appears",
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "word": {
+                      "description": "Word within that line on which this appears",
                       "type": "integer",
                       "minimum": 0,
                       "maximum": 9007199254740991
@@ -1214,6 +1250,12 @@
                       "minimum": 0,
                       "maximum": 9007199254740991
                     },
+                    "word": {
+                      "description": "Word within that line on which this appears",
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
                     "sticker": {
                       "type": "string"
                     },
@@ -1309,6 +1351,12 @@
                       "type": "integer",
                       "minimum": 0,
                       "maximum": 9007199254740991
+                    },
+                    "word": {
+                      "description": "Word within that line on which this appears",
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
@@ -1390,6 +1438,12 @@
                     },
                     "at": {
                       "description": "Index of the scene's line on which this appears",
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "word": {
+                      "description": "Word within that line on which this appears",
                       "type": "integer",
                       "minimum": 0,
                       "maximum": 9007199254740991
@@ -1490,6 +1544,12 @@
                       "type": "integer",
                       "minimum": 0,
                       "maximum": 9007199254740991
+                    },
+                    "word": {
+                      "description": "Word within that line on which this appears",
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
@@ -1582,6 +1642,12 @@
                     },
                     "at": {
                       "description": "Index of the scene's line on which this appears",
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "word": {
+                      "description": "Word within that line on which this appears",
                       "type": "integer",
                       "minimum": 0,
                       "maximum": 9007199254740991

@@ -46,6 +46,7 @@ const bigScene = z
     label: z.string().optional(),
     footnote: z.string().optional(),
     at,
+    word,
     footnoteAt: at,
     lines,
   })
@@ -69,6 +70,7 @@ const chartScene = z
             labels: z.array(z.string()).optional().describe("Display text per value, e.g. '3,062 ms'"),
             tones: z.array(toneSchema).optional(),
             at,
+            word,
           })
           .strict(),
       )
@@ -125,6 +127,7 @@ const compareScene = z
           .object({
             label: z.string(),
             at,
+            word,
             blocks: z.array(blockSchema).min(1),
             verdicts: z.array(z.object({ text: z.string(), tone: toneSchema, at: z.number().int().min(0) }).strict()).optional(),
           })
@@ -136,7 +139,7 @@ const compareScene = z
   })
   .strict();
 
-const statsScene = z.object({ type: z.literal("stats"), heading, items: z.array(z.object({ value: z.string(), label: z.string(), tone: toneSchema.optional(), at }).strict()).min(1), lines }).strict();
+const statsScene = z.object({ type: z.literal("stats"), heading, items: z.array(z.object({ value: z.string(), label: z.string(), tone: toneSchema.optional(), at, word }).strict()).min(1), lines }).strict();
 
 const chipsScene = z.object({ type: z.literal("chips"), heading, items: z.array(z.object({ label: z.string(), at, word }).strict()).min(1), lines }).strict();
 
@@ -145,8 +148,8 @@ const codeScene = z
     type: z.literal("code"),
     heading,
     file: z.string(),
-    code: z.array(z.object({ kind: z.enum(["add", "del", "ctx"]).default("ctx"), text: z.string(), at }).strict()).min(1),
-    callouts: z.array(z.object({ text: z.string(), at }).strict()).optional(),
+    code: z.array(z.object({ kind: z.enum(["add", "del", "ctx"]).default("ctx"), text: z.string(), at, word }).strict()).min(1),
+    callouts: z.array(z.object({ text: z.string(), at, word }).strict()).optional(),
     lines,
   })
   .strict();
@@ -155,22 +158,22 @@ const checksScene = z
   .object({
     type: z.literal("checks"),
     heading,
-    items: z.array(z.object({ value: z.string(), label: z.string(), tone: toneSchema.optional(), at, sticker: z.string().optional(), stickerAt: at }).strict()).min(1),
+    items: z.array(z.object({ value: z.string(), label: z.string(), tone: toneSchema.optional(), at, word, sticker: z.string().optional(), stickerAt: at }).strict()).min(1),
     lines,
   })
   .strict();
 
 const decisionsScene = z
-  .object({ type: z.literal("decisions"), heading, items: z.array(z.object({ topic: z.string(), after: z.string(), why: z.string().optional(), at }).strict()).min(1), lines })
+  .object({ type: z.literal("decisions"), heading, items: z.array(z.object({ topic: z.string(), after: z.string(), why: z.string().optional(), at, word }).strict()).min(1), lines })
   .strict();
 
-const todoScene = z.object({ type: z.literal("todo"), heading, items: z.array(z.object({ label: z.string(), tag: z.string().optional(), at }).strict()).min(1), lines }).strict();
+const todoScene = z.object({ type: z.literal("todo"), heading, items: z.array(z.object({ label: z.string(), tag: z.string().optional(), at, word }).strict()).min(1), lines }).strict();
 
 const chainScene = z
   .object({
     type: z.literal("chain"),
     heading,
-    nodes: z.array(z.object({ label: z.string(), kicker: z.string().optional(), note: z.string().optional(), tone: toneSchema.optional(), at }).strict()).min(2),
+    nodes: z.array(z.object({ label: z.string(), kicker: z.string().optional(), note: z.string().optional(), tone: toneSchema.optional(), at, word }).strict()).min(2),
     caption: z.string().optional(),
     captionAt: at,
     lines,
@@ -181,7 +184,7 @@ const layersScene = z
   .object({
     type: z.literal("layers"),
     heading,
-    items: z.array(z.object({ title: z.string(), who: z.string(), badge: z.string().optional(), at }).strict()).min(2),
+    items: z.array(z.object({ title: z.string(), who: z.string(), badge: z.string().optional(), at, word }).strict()).min(2),
     caption: z.string().optional(),
     captionAt: at,
     lines,

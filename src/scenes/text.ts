@@ -38,7 +38,7 @@ export const punch: SceneRenderer<"punch"> = (ctx, s) => {
 };
 
 export const big: SceneRenderer<"big"> = (ctx, s) => {
-  const time = ctx.at(s.at);
+  const time = ctx.at(s.at, s.word);
   if (s.kicker) ctx.motion.reveal(`#${ctx.id} .kicker`, s.start + 0.1);
   ctx.motion.reveal(`#${ctx.id} .bignum`, time, { opacity: 0, scale: 0.5 }, "back.out", 0.5);
   const counts = s.countFrom !== undefined && typeof s.value === "number";

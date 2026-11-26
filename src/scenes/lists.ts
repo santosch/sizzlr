@@ -34,7 +34,7 @@ export const stats: SceneRenderer<"stats"> = (ctx, s) => {
 const check = `<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
 
 export const chips: SceneRenderer<"chips"> = (ctx, s) => {
-  const times = staggered(s.items, ctx, 0.3, (it) => it.word);
+  const times = staggered(s.items, ctx, 0.3);
   const items = s.items.map((it, i) => {
     ctx.motion.reveal(`#${ctx.id} .chip-${i}`, times[i]!, { opacity: 0, y: 30, scale: 0.8 }, "back.out", 0.4);
     return `<div class="chip chip-${i}">${check}<span>${esc(it.label)}</span></div>`;

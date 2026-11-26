@@ -47,15 +47,17 @@ export const sceneTime = (scene: TimedScene) => (at?: number, word?: number) => 
 /** Items that appear on the same line follow each other with this gap. */
 export const STAGGER = 0.35;
 
-/** When each item appears: on its line, and a little after the items before it on the same line. */
-export const staggered = <T extends { at?: number | undefined }>(items: T[], ctx: SceneContext, gap = STAGGER, word?: (item: T) => number | undefined) => {
+/**
+ * When each item appears: on its `word` when it names one, otherwise on its line, a little after
+ * the items before it on the same line.
+ */
+export const staggered = <T extends { at?: number | undefined; word?: number | undefined }>(items: T[], ctx: SceneContext, gap = STAGGER) => {
   const seen = new Map<number, number>();
   return items.map((item) => {
     const line = item.at ?? 0;
     const n = seen.get(line) ?? 0;
     seen.set(line, n + 1);
-    const w = word?.(item);
-    return w === undefined ? ctx.at(line) + n * gap : ctx.at(line, w);
+    return item.word === undefined ? ctx.at(line) + n * gap : ctx.at(line, item.word);
   });
 };
 
