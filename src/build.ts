@@ -53,10 +53,10 @@ export const build = async ({ target, configPath, onProgress }: { target: string
 };
 
 /** Renders a built project, then writes subtitles, transcript, chapters, poster and teaser next to it. */
-export const render = async (built: BuildResult, { quality, extras = true }: { quality?: string; extras?: boolean } = {}) => {
+export const render = async (built: BuildResult, { quality, extras = true, onProgress }: { quality?: string; extras?: boolean; onProgress?: (pct: number) => void } = {}) => {
   const base = join(built.scriptDir, built.name);
   const video = `${base}.mp4`;
-  await renderVideo({ project: built.out, output: video, quality: quality ?? built.config.render.quality, fps: built.config.render.fps });
+  await renderVideo({ project: built.out, output: video, quality: quality ?? built.config.render.quality, fps: built.config.render.fps, onProgress });
   const files = [video];
   if (!extras) return files;
   const list = chapters(built.scenes, built.total);

@@ -1,4 +1,5 @@
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
+import { createInterface } from "node:readline";
 import { readdir } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
@@ -15,9 +16,23 @@ const bin = () => join(dirname(require.resolve("hyperframes/package.json")), "bi
 
 const hyperframes = (args: string[]) => run(process.execPath, [bin(), ...args], { env, maxBuffer: 64 * 1024 * 1024 });
 
-/** Renders the project to an MP4. */
-export const renderVideo = async ({ project, output, quality, fps }: { project: string; output: string; quality: string; fps: number }) => {
-  await hyperframes(["render", project, "-o", output, "-q", quality, "-f", String(fps)]);
+/** Renders the project to an MP4, reporting HyperFrames' progress (0-100) as it goes. */
+export const renderVideo = async ({ project, output, quality, fps, onProgress }: { project: string; output: string; quality: string; fps: number; onProgress?: (pct: number) => void }) => {
+  const child = spawn(process.execPath, [bin(), "render", project, "-o", output, "-q", quality, "-f", String(fps)], { env, stdio: ["ignore", "pipe", "pipe"] });
+  // Kept for the error message; HyperFrames logs a lot, the end is what explains a failure.
+  const tail: string[] = [];
+  const keep = (line: string) => {
+    tail.push(line);
+    if (tail.length > 40) tail.shift();
+  };
+  createInterface({ input: child.stderr }).on("line", keep);
+  createInterface({ input: child.stdout }).on("line", (line) => {
+    keep(line);
+    const progress = /^@hf-progress (\{.*\})$/.exec(line);
+    if (progress) onProgress?.(z.object({ pct: z.number() }).parse(JSON.parse(progress[1]!)).pct);
+  });
+  const code = await new Promise<number | null>((done, fail) => child.on("error", fail).on("close", done));
+  if (code !== 0) throw new Error(`HyperFrames render failed (exit ${code}):\n${tail.join("\n")}`);
 };
 
 /** Stills of the project at the given times, plus contact sheets that tile them. */

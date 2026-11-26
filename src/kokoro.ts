@@ -49,6 +49,7 @@ const fetchFile = async (dir: string, file: string) => {
   const target = join(dir, file);
   if (existsSync(target)) return target;
   const url = `https://huggingface.co/${REPO}/resolve/${REVISION}/${file}`;
+  process.stderr.write(`  downloading ${file} from Hugging Face (once)\n`);
   const response = await fetch(url);
   if (!response.ok || !response.body) throw new Error(`Downloading ${url} failed: ${response.status} ${response.statusText}`);
   await mkdir(dirname(target), { recursive: true });

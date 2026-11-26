@@ -57,10 +57,22 @@ const { values, positionals } = parseArgs({
 const [command, target] = positionals;
 const show = (file: string) => relative(process.cwd(), file) || ".";
 
-const progress = (done: number, total: number) => {
-  if (!process.stderr.isTTY) return;
-  process.stderr.write(`\r  speaking ${done}/${total}`);
-  if (done === total) process.stderr.write("\n");
+/**
+ * Progress on stderr: one updating line in a terminal, otherwise a line per tenth, so agents
+ * reading the output can tell slow work from a hang.
+ */
+const progress = (describe: (done: number, total: number) => string) => {
+  let printed = -1;
+  return (done: number, total: number) => {
+    if (process.stderr.isTTY) {
+      process.stderr.write(`\r  ${describe(done, total)}${done === total ? "\n" : ""}`);
+      return;
+    }
+    const tenth = Math.floor((done / total) * 10);
+    if (tenth === printed) return;
+    printed = tenth;
+    process.stderr.write(`  ${describe(done, total)}\n`);
+  };
 };
 
 const needTarget = () => {
@@ -82,7 +94,7 @@ const runBuild = async () => {
   if (!existsSync(file)) throw new Error(`No script at ${show(file)}`);
   if ((await runLint(file)) > 0) process.exit(1);
   const started = Date.now();
-  const built = await build({ target: file, configPath: values.config, onProgress: progress });
+  const built = await build({ target: file, configPath: values.config, onProgress: progress((done, total) => `speaking line ${done}/${total}`) });
   console.log(`Built ${show(built.out)}: ${built.scenes.length} scenes, ${built.total.toFixed(1)} s, in ${((Date.now() - started) / 1000).toFixed(0)} s`);
   return built;
 };
@@ -115,7 +127,8 @@ const commands: Record<string, () => Promise<void>> = {
   render: async () => {
     const built = await runBuild();
     const started = Date.now();
-    const files = await render(built, { quality: values.quality, extras: !values["no-extras"] });
+    const rendering = progress((pct) => `rendering ${pct}%`);
+    const files = await render(built, { quality: values.quality, extras: !values["no-extras"], onProgress: (pct) => rendering(pct, 100) });
     console.log(`Rendered in ${((Date.now() - started) / 1000).toFixed(0)} s:`);
     for (const file of files) console.log(`  ${show(file)}`);
   },
