@@ -131,9 +131,14 @@ export const compose = async ({ script, config, cast, scenes, total, scriptDir, 
   const castIds = Object.keys(cast);
   const captions = lines.map((line, i) => {
     line.words.forEach((w, wi) => motion.tween(`#c${i} .cw${wi}`, { opacity: 0.22, y: 8 }, { opacity: 1, y: 0 }, w.at - 0.04, 0.16, "power2.out"));
-    castIds.forEach((cid) => motion.tween(`#spk-${cid}`, undefined, { opacity: cid === line.who ? 1 : 0.35, scale: cid === line.who ? 1 : 0.86 }, line.start, 0.18, "power2.out"));
-    const duration = round3(line.speechEnd + (line.pauseAfter ?? 0.06) + 0.02);
-    return `<div id="c${i}" class="clip caption-line" data-start="${line.start}" data-duration="${duration}" data-track-index="2"><div class="ctext">${line.words.map((w, wi) => `<span class="cw cw${wi}">${esc(w.w)}</span>`).join(" ")}</div></div>`;
+    // A clip opens with a little silence; the caption shows from the first sound until the next
+    // line's first sound, so two captions are never on screen together.
+    const shown = round3(line.start + line.lead - 0.02);
+    // The first speaker is highlighted from the first frame, not from their first sound.
+    const turn = i === 0 ? 0 : shown;
+    castIds.forEach((cid) => motion.tween(`#spk-${cid}`, undefined, { opacity: cid === line.who ? 1 : 0.35, scale: cid === line.who ? 1 : 0.86 }, turn, 0.18, "power2.out"));
+    const duration = round3(line.speechEnd - line.lead + (line.pauseAfter ?? 0.06) + 0.02);
+    return `<div id="c${i}" class="clip caption-line" data-start="${shown}" data-duration="${duration}" data-track-index="2"><div class="ctext">${line.words.map((w, wi) => `<span class="cw cw${wi}">${esc(w.w)}</span>`).join(" ")}</div></div>`;
   });
   const audio: string[] = [];
   for (const [i, line] of lines.entries()) {
