@@ -28,7 +28,8 @@ export const code: SceneRenderer<"code"> = (ctx, s) => {
   const times = staggered(s.code, ctx, 0.1);
   const rows = s.code.map((r, i) => {
     const time = times[i]!;
-    ctx.motion.reveal(`#${ctx.id} .cl-${i}`, time, { opacity: 0, x: -20 }, "power2.out", 0.3);
+    // Lines not spoken yet wait dimmed, so the card never shows gaps where code is missing.
+    ctx.motion.reveal(`#${ctx.id} .cl-${i}`, time, { opacity: 0.22 }, "power2.out", 0.3);
     if (r.kind === "add") ctx.motion.keys(`#${ctx.id} .cl-${i} .flash`, [{ opacity: 0 }, { opacity: 0.9 }, { opacity: 0 }], time + 0.25, 0.8, "power2.out");
     const mark = { add: "+", del: "−", ctx: " " }[r.kind];
     return `<div class="cl cl-${i} k-${r.kind}"><span class="flash"></span><span class="sign">${mark}</span><span class="src">${esc(r.text)}</span></div>`;

@@ -53,13 +53,25 @@ export const speechBounds = (samples: Float32Array, rate = SAMPLE_RATE) => {
   return { lead: round3(loud[0]! / rate), speechEnd: round3(Math.min(duration, (loud.at(-1)! + win) / rate)) };
 };
 
-/** Speech for one line, from the cache when the same voice, speed and text were spoken before. */
-export const synthesize = async ({ text, voice, speed }: { text: string; voice: string; speed: number }): Promise<Speech> => {
+type SpeechRequest = { text: string; voice: string; speed: number };
+
+/** Where the cached clip and its measurements for one line live. */
+const speechFiles = ({ text, voice, speed }: SpeechRequest) => {
   const dir = join(cacheRoot(), "speech");
   const key = createHash("sha1").update(`${MODEL_KEY}|${voice}|${speed}|${text}`).digest("hex").slice(0, 20);
-  const file = join(dir, `${key}.wav`);
-  const meta = join(dir, `${key}.json`);
-  if (existsSync(file) && existsSync(meta)) return { file, ...(JSON.parse(await readFile(meta, "utf8")) as Omit<Speech, "file">) };
+  return { dir, file: join(dir, `${key}.wav`), meta: join(dir, `${key}.json`) };
+};
+
+/** Whether this line was spoken before and comes from the cache. */
+export const isSpoken = (request: SpeechRequest) => {
+  const { file, meta } = speechFiles(request);
+  return existsSync(file) && existsSync(meta);
+};
+
+/** Speech for one line, from the cache when the same voice, speed and text were spoken before. */
+export const synthesize = async ({ text, voice, speed }: SpeechRequest): Promise<Speech> => {
+  const { dir, file, meta } = speechFiles({ text, voice, speed });
+  if (isSpoken({ text, voice, speed })) return { file, ...(JSON.parse(await readFile(meta, "utf8")) as Omit<Speech, "file">) };
   const audio = await speak({ text, voice, speed, cacheDir: cacheRoot() });
   const info = { duration: round3(audio.length / SAMPLE_RATE), ...speechBounds(audio) };
   await mkdir(dir, { recursive: true });

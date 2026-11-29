@@ -71,11 +71,16 @@
     });
   };
 
+  // Lower-case letters and digits only, to match written words against spoken ones.
+  const norm = (w) => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+
+  // A data-word is a 0-based index or the word itself (its first occurrence in the line).
   const timeOf = (timing, at, word) => {
     const line = timing.lines[Math.min(at, timing.lines.length - 1)];
     if (!line) return timing.start + 0.3;
-    if (word === undefined || word === null || Number.isNaN(word)) return line.words[0] ? line.words[0].at : line.start;
-    const w = line.words[Math.min(word, line.words.length - 1)];
+    if (word === undefined || word === "") return line.words[0] ? line.words[0].at : line.start;
+    const index = /^\d+$/.test(word) ? Number(word) : line.words.findIndex((w) => norm(w.w) === norm(word));
+    const w = line.words[Math.min(Math.max(index, 0), line.words.length - 1)];
     return w ? w.at : line.start;
   };
 
@@ -91,7 +96,7 @@
     document.querySelectorAll(`#${id} [data-at]`).forEach((el) => {
       const kind = el.dataset.anim in ANIMS ? el.dataset.anim : "slide";
       if (kind === "draw") el.setAttribute("pathLength", "1");
-      play(el, ANIMS[kind], { start: timeOf(timing, Number(el.dataset.at), el.dataset.word === undefined ? undefined : Number(el.dataset.word)), dur: kind === "draw" ? 0.9 : 0.45, ease: kind === "pop" ? "back.out" : "power3.out" });
+      play(el, ANIMS[kind], { start: timeOf(timing, Number(el.dataset.at), el.dataset.word), dur: kind === "draw" ? 0.9 : 0.45, ease: kind === "pop" ? "back.out" : "power3.out" });
     });
   }
 
@@ -113,7 +118,6 @@
 
   // Diagrams: Mermaid draws them once, then each node appears when its label is spoken.
   if (!data.mermaid || !window.mermaid) return;
-  const norm = (w) => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
   const c = data.mermaid.colors;
   window.mermaid.initialize({
     startOnLoad: false,

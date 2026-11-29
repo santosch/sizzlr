@@ -34,13 +34,16 @@ const VOICE_GRADES = {
 
 const isVoice = (id: string): id is keyof typeof VOICE_GRADES => Object.hasOwn(VOICE_GRADES, id);
 
+/** The gender a voice id names (its second letter). */
+export const genderOf = (id: string) => (id.charAt(1) === "f" ? "female" : "male");
+
 /** Every voice with its accent, gender and grade. */
 export const voices = () =>
   Object.entries(VOICE_GRADES).map(([id, grade]) => ({
     id,
     name: id.charAt(3).toUpperCase() + id.slice(4),
     language: id.startsWith("a") ? "en-us" : "en-gb",
-    gender: id.charAt(1) === "f" ? "female" : "male",
+    gender: genderOf(id),
     grade,
   }));
 

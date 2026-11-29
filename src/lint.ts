@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { isAbsolute, resolve } from "node:path";
 import { match } from "ts-pattern";
 import { scriptSchema, type Scene, type Script } from "./script.ts";
-import { markedWords, markerCount, normalizeWord, plain, sum } from "./text.ts";
+import { markedWords, markerCount, normalizeWord, plain, sum, wordIndex } from "./text.ts";
 
 export type Finding = { level: "error" | "warning"; where: string; message: string };
 
@@ -26,7 +26,7 @@ const crowding = (scene: Scene): [number, number] | undefined =>
     .with({ type: "todo" }, (s): [number, number] => [s.items.length, 6])
     .with({ type: "layers" }, (s): [number, number] => [s.items.length, 4])
     .with({ type: "chain" }, (s): [number, number] => [s.nodes.length, 6])
-    .with({ type: "code" }, (s): [number, number] => [s.code.length, 8])
+    .with({ type: "code" }, (s): [number, number] => [s.code.length, 10])
     .otherwise(() => undefined);
 
 /** Line indexes (`at`) a scene refers to. */
@@ -43,6 +43,28 @@ const refs = (scene: Scene): number[] => {
   };
   collect(scene);
   return ats.filter((n): n is number => n !== undefined);
+};
+
+/** Every `word` anchor in a scene with the line it points into, including custom scenes' data-word. */
+const wordRefs = (scene: Scene): { path: string; at: number; word: number | string }[] => {
+  const found: { path: string; at: number; word: number | string }[] = [];
+  const collect = (value: unknown, path: string) => {
+    if (Array.isArray(value)) return value.forEach((inner, i) => collect(inner, `${path}[${i}]`));
+    if (!value || typeof value !== "object") return;
+    const record = Object.fromEntries(Object.entries(value));
+    const word = record.word;
+    if (typeof word === "string" || typeof word === "number") found.push({ path, at: typeof record.at === "number" ? record.at : 0, word });
+    for (const [key, inner] of Object.entries(record)) if (key !== "lines") collect(inner, `${path}.${key}`);
+  };
+  collect(scene, "");
+  if (scene.type === "custom") {
+    for (const tag of scene.html.match(/<[^>]*\sdata-word\s*=[^>]*>/g) ?? []) {
+      const word = /data-word\s*=\s*["']([^"']*)["']/.exec(tag)?.[1] ?? "";
+      const at = Number(/data-at\s*=\s*["']?(\d+)/.exec(tag)?.[1] ?? 0);
+      found.push({ path: ".html", at, word: /^\d+$/.test(word) ? Number(word) : word });
+    }
+  }
+  return found;
 };
 
 /** Fields where `==` means something else (code, Mermaid arrows, HTML) or is never shown (`say`). */
@@ -76,7 +98,7 @@ const sceneSeconds = (s: Scene) => wordCount(s) / WORDS_PER_SECOND + (s.type ===
 export const estimateSeconds = (script: Script) => sum(script.scenes.map(sceneSeconds));
 
 /** Checks a script against the schema and the element catalogue's rules. */
-export const lint = (raw: unknown, scriptDir: string): { script?: Script; findings: Finding[] } => {
+export const lint = (raw: unknown, scriptDir: string): { script?: Script; findings: Finding[]; length?: { seconds: number; longest: string[] } } => {
   const parsed = scriptSchema.safeParse(raw);
   if (!parsed.success) {
     return { findings: parsed.error.issues.map((issue) => ({ level: "error", where: issue.path.join(".") || "script", message: issue.message })) };
@@ -92,10 +114,21 @@ export const lint = (raw: unknown, scriptDir: string): { script?: Script; findin
       if (words > MAX_LINE_WORDS) add("warning", `${where(i, scene)}.lines[${li}]`, `${words} words; split lines over ${MAX_LINE_WORDS} words`);
     });
     for (const path of openMarkers(scene, where(i, scene))) add("error", path, "unpaired `==`; marks open and close with `==` on both sides");
+    for (const ref of wordRefs(scene)) {
+      const line = scene.lines[ref.at];
+      if (!line) continue;
+      const count = plain(line.text).split(/\s+/).filter(Boolean).length;
+      const index = wordIndex(line.text, ref.word);
+      if (index === -1) add("error", `${where(i, scene)}${ref.path}`, `"${ref.word}" is not in line ${ref.at}: "${plain(line.text)}"`);
+      else if (index >= count) add("warning", `${where(i, scene)}${ref.path}`, `word ${index} is past the end of line ${ref.at} (${count} words); it lands on the last word`);
+    }
     for (const at of refs(scene)) if (at >= Math.max(1, scene.lines.length)) add("warning", where(i, scene), `refers to line ${at}, but the scene has ${scene.lines.length} line(s)`);
     if (scene.lines.length === 0 && scene.type !== "chapter") add("warning", where(i, scene), "has no lines; nothing is said while it is on screen");
     const crowd = crowding(scene);
-    if (crowd && crowd[0] > crowd[1]) add("warning", where(i, scene), `${crowd[0]} items; keep it to ${crowd[1]} or split the scene`);
+    if (crowd && crowd[0] > crowd[1]) {
+      const advice = scene.type === "code" ? "split it over two scenes; never drop or merge real lines to fit" : "split the scene";
+      add("warning", where(i, scene), `${crowd[0]} ${scene.type === "code" ? "lines" : "items"}; keep it to ${crowd[1]} or ${advice}`);
+    }
 
     match(scene)
       .with({ type: "chart" }, (s) => {
@@ -138,17 +171,22 @@ export const lint = (raw: unknown, scriptDir: string): { script?: Script; findin
     }
   });
 
+  const members = Object.entries(script.cast);
+  if (members.length > 1) {
+    for (const [id, member] of members) {
+      if (!member.gender && !member.voice) add("warning", `cast.${id}`, `${member.name} has no gender or voice, so the voice is whichever comes next and may not fit the name; set "gender"`);
+    }
+  }
+
   const seconds = Math.round(estimateSeconds(script));
   const limit = script.maxSeconds ?? (script.format === "portrait" ? 60 : 120);
-  if (seconds > limit) {
-    const longest = script.scenes
-      .map((s, i) => ({ at: where(i, s), seconds: sceneSeconds(s) }))
-      .toSorted((a, b) => b.seconds - a.seconds)
-      .slice(0, 3)
-      .map((s) => `${s.at} ${Math.round(s.seconds)} s`);
-    add("warning", "script", `about ${seconds} s, over the ${limit} s target; cut lines or set maxSeconds. Longest: ${longest.join(", ")}`);
-  }
+  const longest = script.scenes
+    .map((s, i) => ({ at: where(i, s), seconds: sceneSeconds(s) }))
+    .toSorted((a, b) => b.seconds - a.seconds)
+    .slice(0, 3)
+    .map((s) => `${s.at} ${Math.round(s.seconds)} s`);
+  if (seconds > limit) add("warning", "script", `about ${seconds} s, over the ${limit} s target; cut lines or set maxSeconds`);
   const hasChapters = script.scenes.some((s) => s.type === "chapter");
   if (seconds > 150 && !hasChapters) add("warning", "script", "videos over two and a half minutes read better with chapter scenes");
-  return { script, findings };
+  return { script, findings, length: { seconds, longest } };
 };

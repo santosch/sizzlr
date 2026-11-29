@@ -91,7 +91,7 @@ One npm package, `sizzlr`, is the engine and CLI. A thin skill on top tells agen
 sizzlr/
   package.json              bin: sizzlr; engines: node >=22
   src/
-    cli.ts                  init | doctor | voices | lint | build | snapshot | render | skill
+    cli.ts                  init | doctor | voices | lint | build | snapshot | render | schema
     config.ts               sizzlr.config.json: load, defaults, validate (zod)
     schema.ts               script.json schema (zod), also emitted as JSON Schema for agents
     kokoro.ts               Kokoro-82M on onnxruntime-web (WebAssembly): download, phonemes, inference
@@ -117,10 +117,10 @@ sizzlr/
 | `sizzlr init` | writes `sizzlr.config.json` and installs the skill for Claude Code (`.claude/skills/sizzlr/`) and Codex (`.agents/skills/sizzlr/`); `--global` for the personal folders |
 | `sizzlr doctor` | checks Node, FFmpeg, Chrome and the voice model download; prints the one command that fixes each |
 | `sizzlr voices` | lists voices with a quality hint |
-| `sizzlr lint <dir>` | schema errors, unknown fields, estimated length vs target, overlong lines, catalogue rules |
-| `sizzlr build <dir>` | voices + project; prints the length; warns when over the target |
-| `sizzlr snapshot <dir> --at 2,10,20` | contact sheet for the agent to check |
-| `sizzlr render <dir>` | MP4 next to `script.json` (draft quality by default; `--quality standard`, `--format gif` for a PR teaser) |
+| `sizzlr lint <dir>` | schema errors, unknown fields, word anchors that aren't in their line, estimated length (always printed) vs target, overlong lines, catalogue rules |
+| `sizzlr build <dir>` | voices + project; prints the length, the lines spoken and cached, and who speaks with which voice |
+| `sizzlr snapshot <dir> --at 2,4:1,4:2:merge` | contact sheet for the agent to check: one still per scene, or at seconds, line ends or words |
+| `sizzlr render <dir>` | MP4 next to `script.json` with subtitles, transcript, poster and GIF teaser (draft quality by default; `--quality standard`, `--no-extras`) |
 
 ### Skill installation, Claude Code and Codex
 
@@ -170,15 +170,15 @@ Everything brand-specific; nothing company-specific ships in the package.
 | Evidence | `big` | one striking measured number | counts nobody cares about |
 | Show the product | `shot` | a real screenshot: zoom into 1-3 regions with labels | invented screens |
 | Show the product | `compare` | rules about how UI looks, before/after of layout or copy: an illustration with a verdict per panel | something you could screenshot |
-| Explain a change | `code` | the 2-6 lines of the diff that are the change | whole files |
+| Explain a change | `code` | the 2-10 lines of the diff that are the change | whole files |
 | Explain a flow | `chain` | a short straight sequence: steps, escalations, slices | unordered lists, anything that branches |
 | Explain a system | `diagram` | flowcharts, sequence diagrams, state machines, entity relations: the agent writes Mermaid, nodes and arrows appear as they are mentioned | decoration, a list that is really a sequence |
 | Explain structure | `layers` | levels that build on each other (privacy, permissions) | unrelated items |
 | Evidence | `chart` | measured values with a real gap: time, memory, size, cost; bars, lines or areas; a limit line | config values, font sizes, two numbers you can just say |
 | Evidence | `stats` / `checks` | 2-3 headline numbers / what was verified | more than 3 / — |
-| Decisions | `decisions` | 3-5 things a reviewer should check | trivia |
+| Decisions | `decisions` | 2-5 things a reviewer should check | trivia |
 | Scope | `chips` | what is included, 3-7 labels | — |
-| Structure | `chapter`, `todo` | videos over 2 minutes; what is next or open | short videos |
+| Structure | `chapter`, `todo` | videos over two and a half minutes; what is next or open | short videos |
 | Ending | `outro` | where to read more | — |
 | Anything else | `custom` | no element fits, or the user asks for something specific: the agent's own HTML and CSS | restyling an element that exists |
 
@@ -207,10 +207,12 @@ limited to bars and straight sequences. The package adds:
 
 ### Outputs next to every video
 
-- `video.mp4`, with chapter markers players understand.
-- `video.vtt`: subtitles from the word timings sizzlr already has.
-- `video.md`: the transcript with chapter timestamps, so a video can be skimmed and searched.
-- `video.gif` and `video.png`: a short teaser and a poster for PR comments that do not play video.
+Named after the script's folder (`<name>`):
+
+- `<name>.mp4`, with chapter markers players understand.
+- `<name>.vtt`: subtitles from the word timings sizzlr already has.
+- `<name>.transcript.md`: the transcript with chapter timestamps, so a video can be skimmed and searched.
+- `<name>.gif` and `<name>.png`: a short teaser and a poster for PR comments that do not play video.
 
 ### Compatibility and honesty
 
@@ -257,8 +259,12 @@ Milestones 1-4 are done; 5 and 6 are next.
    from what goes wrong. Round 1 (three large PRs, each scripted by a fresh agent from the skill
    alone) found unclosed `==` marks, diagram edges drawn before their nodes, chains and stat values
    that broke on real content, overlapping captions, silent long commands and a skill without
-   element fields; all fixed. Open from round 1: a small key-value `table` element (exit codes,
-   config), and agents can't hear whether a `say` respelling sounds right.
+   element fields; all fixed. Round 2 (a small and a medium PR, sizzlr's own plan and a 650-line
+   design doc) found voices of the wrong gender for the names in every video so far, `word` indexes
+   counted by hand and wrong, no length estimate on a clean lint, blank gaps in code cards and a
+   skill with nothing on plans; all fixed. Open: a small `table` element (exit codes, config,
+   situation → behaviour in design docs; asked for in both rounds), sparse scenes that leave the
+   lower half of the frame empty, and agents can't hear whether a `say` respelling sounds right.
 6. **Publish 0.1.** README with a demo video, docs for config and elements, npm publish.
 
 ## Open questions

@@ -34,3 +34,14 @@ export const markerCount = (text: string) => text.split("==").length - 1;
 
 /** Lower-case letters and digits only, to match written words against spoken ones. */
 export const normalizeWord = (w: string) => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+
+/**
+ * The index of a word in a line's text: a number is the index itself; a word or phrase is found
+ * by its first occurrence, ignoring case and punctuation. -1 when the phrase isn't there.
+ */
+export const wordIndex = (text: string, word: number | string) => {
+  if (typeof word === "number") return word;
+  const words = plain(text).split(/\s+/).filter(Boolean).map(normalizeWord);
+  const phrase = word.split(/\s+/).filter(Boolean).map(normalizeWord);
+  return words.findIndex((_, i) => phrase.every((p, k) => words[i + k] === p));
+};

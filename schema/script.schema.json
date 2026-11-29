@@ -53,6 +53,14 @@
           "role": {
             "type": "string"
           },
+          "gender": {
+            "description": "Picks the first free configured voice of this gender, so the voice fits the name",
+            "type": "string",
+            "enum": [
+              "female",
+              "male"
+            ]
+          },
           "voice": {
             "description": "Kokoro voice id; defaults come from the config",
             "type": "string"
@@ -273,10 +281,18 @@
                 "maximum": 9007199254740991
               },
               "word": {
-                "description": "Word within that line on which this appears",
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 9007199254740991
+                "description": "Word within that line on which this appears: the word itself (its first occurrence in `text`), or its 0-based index",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                ]
               },
               "footnoteAt": {
                 "description": "Index of the scene's line on which this appears",
@@ -431,10 +447,18 @@
                       "maximum": 9007199254740991
                     },
                     "word": {
-                      "description": "Word within that line on which this appears",
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 9007199254740991
+                      "description": "Word within that line on which this appears: the word itself (its first occurrence in `text`), or its 0-based index",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -567,30 +591,42 @@
                       "maximum": 9007199254740991
                     },
                     "word": {
-                      "description": "Word within that line on which this appears",
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 9007199254740991
+                      "description": "Word within that line on which this appears: the word itself (its first occurrence in `text`), or its 0-based index",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      ]
                     },
                     "x": {
                       "type": "number",
                       "minimum": 0,
-                      "maximum": 1
+                      "maximum": 1,
+                      "description": "Left edge as a fraction of the image width (0-1)"
                     },
                     "y": {
                       "type": "number",
                       "minimum": 0,
-                      "maximum": 1
+                      "maximum": 1,
+                      "description": "Top edge as a fraction of the image height (0-1)"
                     },
                     "w": {
                       "type": "number",
                       "exclusiveMinimum": 0,
-                      "maximum": 1
+                      "maximum": 1,
+                      "description": "Width as a fraction of the image width"
                     },
                     "h": {
                       "type": "number",
                       "exclusiveMinimum": 0,
-                      "maximum": 1
+                      "maximum": 1,
+                      "description": "Height as a fraction of the image height"
                     },
                     "label": {
                       "type": "string"
@@ -607,6 +643,7 @@
                       ]
                     },
                     "zoom": {
+                      "description": "Camera zoom; by default as close as the region fits, at most 2.4",
                       "type": "number",
                       "minimum": 1,
                       "maximum": 4
@@ -701,10 +738,18 @@
                       "maximum": 9007199254740991
                     },
                     "word": {
-                      "description": "Word within that line on which this appears",
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 9007199254740991
+                      "description": "Word within that line on which this appears: the word itself (its first occurrence in `text`), or its 0-based index",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      ]
                     },
                     "blocks": {
                       "minItems": 1,
@@ -938,10 +983,18 @@
                       "maximum": 9007199254740991
                     },
                     "word": {
-                      "description": "Word within that line on which this appears",
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 9007199254740991
+                      "description": "Word within that line on which this appears: the word itself (its first occurrence in `text`), or its 0-based index",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -1025,10 +1078,18 @@
                       "maximum": 9007199254740991
                     },
                     "word": {
-                      "description": "Word within that line on which this appears",
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 9007199254740991
+                      "description": "Word within that line on which this appears: the word itself (its first occurrence in `text`), or its 0-based index",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -1123,10 +1184,18 @@
                       "maximum": 9007199254740991
                     },
                     "word": {
-                      "description": "Word within that line on which this appears",
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 9007199254740991
+                      "description": "Word within that line on which this appears: the word itself (its first occurrence in `text`), or its 0-based index",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -1150,10 +1219,18 @@
                       "maximum": 9007199254740991
                     },
                     "word": {
-                      "description": "Word within that line on which this appears",
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 9007199254740991
+                      "description": "Word within that line on which this appears: the word itself (its first occurrence in `text`), or its 0-based index",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -1251,10 +1328,18 @@
                       "maximum": 9007199254740991
                     },
                     "word": {
-                      "description": "Word within that line on which this appears",
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 9007199254740991
+                      "description": "Word within that line on which this appears: the word itself (its first occurrence in `text`), or its 0-based index",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      ]
                     },
                     "sticker": {
                       "type": "string"
@@ -1353,10 +1438,18 @@
                       "maximum": 9007199254740991
                     },
                     "word": {
-                      "description": "Word within that line on which this appears",
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 9007199254740991
+                      "description": "Word within that line on which this appears: the word itself (its first occurrence in `text`), or its 0-based index",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -1443,10 +1536,18 @@
                       "maximum": 9007199254740991
                     },
                     "word": {
-                      "description": "Word within that line on which this appears",
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 9007199254740991
+                      "description": "Word within that line on which this appears: the word itself (its first occurrence in `text`), or its 0-based index",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -1546,10 +1647,18 @@
                       "maximum": 9007199254740991
                     },
                     "word": {
-                      "description": "Word within that line on which this appears",
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 9007199254740991
+                      "description": "Word within that line on which this appears: the word itself (its first occurrence in `text`), or its 0-based index",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -1647,10 +1756,18 @@
                       "maximum": 9007199254740991
                     },
                     "word": {
-                      "description": "Word within that line on which this appears",
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 9007199254740991
+                      "description": "Word within that line on which this appears: the word itself (its first occurrence in `text`), or its 0-based index",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      ]
                     }
                   },
                   "required": [

@@ -18,7 +18,9 @@ fetch it yourself with the GitHub tools you have, or:
 - `gh pr view <n> --json title,body,comments,reviews,files` (plain `gh pr view --comments` fails
   on some repositories)
 - `gh pr diff <n>`, and `gh pr diff <n> --name-only` for the file list
-- `gh api repos/<owner>/<repo>/pulls/<n>/comments` for review threads on lines of code
+- `gh api repos/<owner>/<repo>/pulls/<n>/comments --jq '.[] | {path, line, user: .user.login, body}'`
+  for review threads on lines of code
+- PRs it replaces or links to, when the test results or screenshots live there
 
 Pick what a reviewer or teammate must take away: the problem, the change, the decisions worth a
 second look, the evidence, what is still open.
@@ -27,6 +29,13 @@ second look, the evidence, what is still open.
 the files that carry the change. Generated code, lockfiles, licence audits, renames and config
 boilerplate rarely belong in the video. Pick three to five things and say in the hand-over what
 you left out.
+
+**Plans and design docs:** read the plan, then what it refers to: the code it changes or describes,
+the issues it links. Pick the claim, the evidence for it, the decisions and the options rejected,
+the risks, and what comes in which order. A plan that is partly built can be checked against what
+exists; where they differ, say so. The reviewer may doubt the plan, but on screen and in speech,
+doubts are questions or named risks, and facts still come from the source. Example numbers in a
+plan (a sample log line, a sizing guess) are not measurements: say so, or leave them out.
 
 **When the description and the code disagree, the code wins.** Show what the code does, and name
 the mismatch as an open item and in your hand-over, since the author will want to fix it.
@@ -49,7 +58,9 @@ screen is copied from the diff. A UI illustration only shows what the source des
 
 Long is fine when the content needs it; set `maxSeconds`. Over two and a half minutes, use 3-8
 `chapter` scenes and end with what is open or next. Speech runs about three words per second plus
-a little per scene; `sizzlr lint` prints the estimate and the longest scenes.
+a little per scene; `sizzlr lint` prints the estimate and the longest scenes every time, so check
+it against the table before the first build. A small PR (a handful of files) is 6-8 scenes and
+about 200 spoken words.
 
 ## 3. The element catalogue
 
@@ -63,7 +74,7 @@ fewer elements, or `custom`; never a wrong one.
 | `big` | one striking measured number (`countFrom` counts up to it) | counts nobody cares about |
 | `shot` | a real screenshot exists: zoom into 1-3 regions with `focus` | invented screens |
 | `compare` | before/after of a layout or copy change, as a UI illustration with a verdict per panel | a real screen you could screenshot instead |
-| `code` | the 2-8 lines of the diff that are the change | whole files, boilerplate |
+| `code` | the 2-10 lines of the diff that are the change | whole files, boilerplate |
 | `chain` | an order of steps, an escalation, a call chain | lists without an order |
 | `diagram` | a structure with branches: flowchart, sequence, state machine, entities (Mermaid) | a straight line of steps (`chain`) |
 | `layers` | levels that build on each other: tiers, permissions, fallbacks | unrelated items |
@@ -73,7 +84,7 @@ fewer elements, or `custom`; never a wrong one.
 | `decisions` | 2-5 "check this" choices: topic, decision, why | trivia |
 | `chips` | what is included, 3-7 short labels | |
 | `todo` | what is next, later or still open | |
-| `chapter` | each chapter of a video over two minutes | short videos |
+| `chapter` | each chapter of a video over two and a half minutes | short videos |
 | `outro` | the last line; the stamp lands on the last word | |
 | `custom` | nothing above fits, or the user asks for something specific | anything above does the job |
 
@@ -94,7 +105,17 @@ finally fast. Give me two minutes." Lint warns when they are spoken late or not 
 Copy the lines from the diff. You may drop leading indentation and break a long line where a
 formatter would; never change a token. Two distant parts of one file can share a card with a
 `ctx` line `// …` between them. In a new file every line is added: mark only the lines that are the
-point as `add` and the rest `ctx`.
+point as `add` and the rest `ctx`. Code from a plan or a design (not a diff) is all `ctx`; lint's
+"no added or removed lines" warning doesn't apply there. Lines with a later `at` wait dimmed until
+they are spoken. Over 10 lines, split the card over two scenes; never drop a real line to fit.
+
+### `shot`
+
+Crop the screenshot to about 16:9 (the browser frame is landscape; a tall image is cut off) and
+leave out personal data. `focus` regions are fractions of the image: `x`, `y` from the top left,
+`w`, `h` as its share of the width and height. The camera zooms to each region in turn, as close
+as the region fits; a big region barely zooms, so pick small ones or set `zoom`. Check zooms with
+`snapshot --at`.
 
 ### `diagram`
 
@@ -102,7 +123,8 @@ point as `add` and the rest `ctx`.
 letters or more) are spoken in a row, or its only such word; so say the labels as they are
 written. Nodes nobody names appear in order across the scene. Edges draw once both their nodes are
 on screen, with their labels. Keep it to 4-9 nodes with short labels; `flowchart LR` fits a
-landscape video, `flowchart TD` a portrait one. Check the reveals with `snapshot --at`.
+landscape video, `flowchart TD` a portrait one. Name a node in the scene's first line, or the
+canvas stays empty until someone does. Check the reveals with `snapshot --at`.
 
 ### `custom`
 
@@ -110,7 +132,8 @@ landscape video, `flowchart TD` a portrait one. Check the reveals with `snapshot
 tokens: `var(--ink)`, `--muted`, `--line`, `--surface`, `--accent`, `--good`, `--warn`, `--bad`,
 `--sans`, `--mono`. Animate with attributes, not scripts:
 
-- `data-at="1"` appears on line 1 of the scene, `data-word="4"` on its fifth word.
+- `data-at="1"` appears on line 1 of the scene; `data-word="cache"` on that word in it (or
+  `data-word="4"`, its fifth word).
 - `data-anim`: `fade`, `slide` (default), `pop`, or `draw` (SVG strokes with `pathLength="1"`).
 
 For motion that attributes can't express, `render` is the body of a function `(t, root)` called
@@ -127,49 +150,54 @@ Generated from the schema; `sizzlr schema` prints the full JSON Schema.
 
 **`Tone`** `"plain" | "good" | "warn" | "bad" | "accent" | "hatch"`
 
-Timing: `at` is the index of the scene's line (0-based) on which an item appears; `word` is the word in that line, counted 0-based in `text` with `==` removed (not in `say`). `subAt`, `captionAt`, `footnoteAt`, `stickerAt` and `zoomOutAt` are line indexes too.
+Timing: `at` is the index of the scene's line (0-based) on which an item appears; `word` is the word in that line it lands on: the word itself (`"word": "cache"`, its first occurrence in `text`, case and punctuation ignored; a phrase works too) or its 0-based index in `text` with `==` removed (not in `say`). `subAt`, `captionAt`, `footnoteAt`, `stickerAt` and `zoomOutAt` are line indexes too.
 
-**`title`** `{ kicker?: string, title: string, subtitle?: string, lines: Line[] }`
+**`title`** `{ kicker?: string, title: string, subtitle?: string, lines?: Line[] }`
 
-**`punch`** `{ text: string, tone?: Tone, line?: int, sub?: string, subAt?: int, lines: Line[] }`
+**`punch`** `{ text: string, tone?: Tone, line?: int, sub?: string, subAt?: int, lines?: Line[] }`
 - `line`: Line whose words the punch text lands on
 
-**`big`** `{ kicker?: string, value: number | string, countFrom?: number, countDuration?: number, prefix?: string, suffix?: string, tone?: Tone, label?: string, footnote?: string, at?: int, word?: int, footnoteAt?: int, lines: Line[] }`
+**`big`** `{ kicker?: string, value: number | string, countFrom?: number, countDuration?: number, prefix?: string, suffix?: string, tone?: Tone, label?: string, footnote?: string, at?: int, word?: string | int, footnoteAt?: int, lines?: Line[] }`
 
-**`chart`** `{ heading: string, kind?: "bar" | "line" | "area", unit?: string, max?: number, stack?: boolean, series?: { name: string, tone?: Tone }[], categories: { label: string, values: number[], labels?: string[], tones?: Tone[], at?: int, word?: int }[], limit?: { value: number, label: string, at?: int }, note?: { text: string, at?: int }, stagger?: number, lines: Line[] }`
+**`chart`** `{ heading: string, kind?: "bar" | "line" | "area", unit?: string, max?: number, stack?: boolean, series?: { name: string, tone?: Tone }[], categories: { label: string, values: number[], labels?: string[], tones?: Tone[], at?: int, word?: string | int }[], limit?: { value: number, label: string, at?: int }, note?: { text: string, at?: int }, stagger?: number, lines?: Line[] }`
 - `stack`: Stack a category's values (bars only)
 - `categories[].labels`: Display text per value, e.g. '3,062 ms'
 
-**`shot`** `{ image: string, url?: string, heading?: string, focus?: { at?: int, word?: int, x: number, y: number, w: number, h: number, label?: string, tone?: Tone, zoom?: number }[], zoomOutAt?: int, lines: Line[] }`
+**`shot`** `{ image: string, url?: string, heading?: string, focus?: { at?: int, word?: string | int, x: number, y: number, w: number, h: number, label?: string, tone?: Tone, zoom?: number }[], zoomOutAt?: int, lines?: Line[] }`
 - `image`: Path to a PNG or JPEG, relative to the script
 - `url`: Text in the browser frame's address bar
+- `focus[].x`: Left edge as a fraction of the image width (0-1)
+- `focus[].y`: Top edge as a fraction of the image height (0-1)
+- `focus[].w`: Width as a fraction of the image width
+- `focus[].h`: Height as a fraction of the image height
+- `focus[].zoom`: Camera zoom; by default as close as the region fits, at most 2.4
 
-**`compare`** `{ heading: string, panels: ({ label: string, at?: int, word?: int, blocks: ({ kind: "page", text: string, size: number, annot?: string } | { kind: "card", text: string, size: number, annot?: string, custom?: boolean, lines?: int } | { kind: "text", text: string } | { kind: "button", text: string, primary?: boolean })[], verdicts?: { text: string, tone: Tone, at: int }[] })[], lines: Line[] }`
+**`compare`** `{ heading: string, panels: { label: string, at?: int, word?: string | int, blocks: ({ kind: "page", text: string, size: number, annot?: string } | { kind: "card", text: string, size: number, annot?: string, custom?: boolean, lines?: int } | { kind: "text", text: string } | { kind: "button", text: string, primary?: boolean })[], verdicts?: { text: string, tone: Tone, at: int }[] }[], lines?: Line[] }`
 
-**`stats`** `{ heading: string, items: { value: string, label: string, tone?: Tone, at?: int, word?: int }[], lines: Line[] }`
+**`stats`** `{ heading: string, items: { value: string, label: string, tone?: Tone, at?: int, word?: string | int }[], lines?: Line[] }`
 
-**`chips`** `{ heading: string, items: { label: string, at?: int, word?: int }[], lines: Line[] }`
+**`chips`** `{ heading: string, items: { label: string, at?: int, word?: string | int }[], lines?: Line[] }`
 
-**`code`** `{ heading: string, file: string, code: ({ kind?: "add" | "del" | "ctx", text: string, at?: int, word?: int })[], callouts?: { text: string, at?: int, word?: int }[], lines: Line[] }`
+**`code`** `{ heading: string, file: string, code: { kind?: "add" | "del" | "ctx", text: string, at?: int, word?: string | int }[], callouts?: { text: string, at?: int, word?: string | int }[], lines?: Line[] }`
 
-**`checks`** `{ heading: string, items: { value: string, label: string, tone?: Tone, at?: int, word?: int, sticker?: string, stickerAt?: int }[], lines: Line[] }`
+**`checks`** `{ heading: string, items: { value: string, label: string, tone?: Tone, at?: int, word?: string | int, sticker?: string, stickerAt?: int }[], lines?: Line[] }`
 
-**`decisions`** `{ heading: string, items: { topic: string, after: string, why?: string, at?: int, word?: int }[], lines: Line[] }`
+**`decisions`** `{ heading: string, items: { topic: string, after: string, why?: string, at?: int, word?: string | int }[], lines?: Line[] }`
 
-**`todo`** `{ heading: string, items: { label: string, tag?: string, at?: int, word?: int }[], lines: Line[] }`
+**`todo`** `{ heading: string, items: { label: string, tag?: string, at?: int, word?: string | int }[], lines?: Line[] }`
 
-**`chain`** `{ heading: string, nodes: { label: string, kicker?: string, note?: string, tone?: Tone, at?: int, word?: int }[], caption?: string, captionAt?: int, lines: Line[] }`
+**`chain`** `{ heading: string, nodes: { label: string, kicker?: string, note?: string, tone?: Tone, at?: int, word?: string | int }[], caption?: string, captionAt?: int, lines?: Line[] }`
 
-**`layers`** `{ heading: string, items: { title: string, who: string, badge?: string, at?: int, word?: int }[], caption?: string, captionAt?: int, lines: Line[] }`
+**`layers`** `{ heading: string, items: { title: string, who: string, badge?: string, at?: int, word?: string | int }[], caption?: string, captionAt?: int, lines?: Line[] }`
 
-**`chapter`** `{ title: string, hold?: number, lines: Line[] }`
+**`chapter`** `{ title: string, hold?: number, lines?: Line[] }`
 
-**`outro`** `{ title: string, subtitle?: string, stamp?: string, lines: Line[] }`
+**`outro`** `{ title: string, subtitle?: string, stamp?: string, lines?: Line[] }`
 
-**`diagram`** `{ heading?: string, mermaid: string, lines: Line[] }`
+**`diagram`** `{ heading?: string, mermaid: string, lines?: Line[] }`
 - `mermaid`: Mermaid source: flowchart, sequenceDiagram, stateDiagram-v2, erDiagram, ...
 
-**`custom`** `{ html: string, css?: string, render?: string, lines: Line[] }`
+**`custom`** `{ html: string, css?: string, render?: string, lines?: Line[] }`
 - `html`: Scene markup; elements with data-at / data-word / data-anim appear as they are spoken
 - `css`: Scoped to this scene; may use the theme tokens such as var(--accent)
 - `render`: Body of a function (t, root) called with the scene time on every frame
@@ -190,22 +218,25 @@ Timing: `at` is the index of the scene's line (0-based) on which an item appears
 ## 5. Make it land on the words
 
 Each scene holds the lines spoken while it is on screen. `at` on an item is the index of the
-scene's line on which it appears; `word` also picks the word in that line, counted from 0 in the
-line's `text` (not `say`). Every item that takes `at` takes `word` too. Put each item on the word
-that introduces it. Mark the one phrase per heading that matters with `==double equals==`; it gets
+scene's line on which it appears; `word` picks the word in that line: write the word itself
+(`"word": "cache"`, its first occurrence in the line's `text`; a phrase like `"word": "cold
+start"` works too), so you never count. Lint errors when the word isn't in the line. Every item
+that takes `at` takes `word` too. Put each item on the word that introduces it, and give every
+scene something that appears on its first line, so it never starts empty. Mark the one phrase per heading that matters with `==double equals==`; it gets
 a marker stroke, and punctuation may follow it (`==this==.`).
 
 ## 6. Cast
 
 ```json
 "cast": {
-  "rev": { "name": "Max", "role": "Reviewer" },
-  "auth": { "name": "Ava", "role": "Author" }
+  "rev": { "name": "Max", "role": "Reviewer", "gender": "male" },
+  "auth": { "name": "Ava", "role": "Author", "gender": "female" }
 }
 ```
 
-Leave `voice` out unless asked: the project's `sizzlr.config.json` picks voices, and two speakers
-never share one. `sizzlr voices` lists the voices.
+Give every member a `gender` that fits the name: each gets the first free voice of that gender in
+the project's `sizzlr.config.json`, and two speakers never share one. The build prints who speaks
+with which voice. Leave `voice` out unless asked; `sizzlr voices` lists them.
 
 ## 7. Check the facts, then build, look and render
 
@@ -217,13 +248,16 @@ never share one. `sizzlr voices` lists the voices.
    for a long script; later builds reuse the speech) and writes a contact sheet with one still
    near the end of each scene. Look at it: nothing overlapping or cut off, every scene showing its
    element. Things that move don't show at the end of a scene: check `shot` zooms, `punch` words
-   and `diagram` reveals with `sizzlr snapshot <dir> --at 3.5,12,20` (seconds; `timings.json` in
-   `<name>.sizzlr/` lists when each scene starts and ends).
+   and `diagram` reveals with `sizzlr snapshot <dir> --at 4:1,4:2:merge,20`. `4:1` is the end of
+   scene 4's line 1 (everything that line reveals is on screen), `4:2:merge` just after the word
+   "merge" in line 2, `20` is seconds. These stills go to their own sheet in `snapshots-at/`;
+   `timings.json` in `<name>.sizzlr/` lists when each scene and line starts and ends.
 4. `sizzlr render <dir>`: writes `<name>.mp4`, `.vtt` subtitles, `.transcript.md`, a `.png`
    poster and a `.gif` teaser next to the script. `<name>` is the script's folder name.
 
-Build and render print progress as they go. Rendering takes about one and a half to three times
-the video's length. Hand over the MP4 with two lines on what it covers, what it leaves out, and any
+Build and render print progress as they go; the build says how many lines it spoke and how many
+came from the cache. Rendering takes about one and a half to three times the video's length on an
+otherwise idle machine, more when other renders run. Hand over the MP4 with two lines on what it covers, what it leaves out, and any
 place where the source contradicts itself. If the user wants it somewhere (a PR comment, a chat, a
 shared folder), take it there with the tools you have. Don't commit the outputs, `FACTCHECK.md` or
 the `<name>.sizzlr/` folder unless asked.
@@ -236,7 +270,7 @@ the `<name>.sizzlr/` folder unless asked.
   "version": 1,
   "title": "What this video is about",
   "source": "PR #123",
-  "cast": { "rev": { "name": "Max", "role": "Reviewer" }, "auth": { "name": "Ava", "role": "Author" } },
+  "cast": { "rev": { "name": "Max", "role": "Reviewer", "gender": "male" }, "auth": { "name": "Ava", "role": "Author", "gender": "female" } },
   "scenes": [
     { "type": "punch", "text": "The ==claim==, short.", "lines": [{ "who": "rev", "text": "The claim, short. And then the rest of the line." }] },
     { "type": "outro", "title": "Where to read more", "lines": [{ "who": "auth", "text": "..." }] }

@@ -12,7 +12,8 @@ import { renderChecks, snapshot } from "./hyperframes.ts";
 import { init } from "./init.ts";
 import { lint } from "./lint.ts";
 import { scriptSchema } from "./script.ts";
-import { voices } from "./kokoro.ts";
+import { timeAt, type TimedScene } from "./timeline.ts";
+import { genderOf, voices } from "./kokoro.ts";
 import { cacheRoot, loadModel } from "./tts.ts";
 
 const HELP = `sizzlr: plans and pull requests as two-voice review videos
@@ -22,9 +23,10 @@ Usage
                                  install the agent skill and write sizzlr.config.json
   sizzlr lint <script>           check a script before building it
   sizzlr build <script>          speak the lines and write the HyperFrames project
-  sizzlr snapshot <script> [--at 1.5,4,9]
-                                 build, then save stills as a contact sheet; --at takes
-                                 times in seconds (default: one still per scene)
+  sizzlr snapshot <script> [--at 1.5,4,9 | 3:1,3:1:merge]
+                                 build, then save stills as a contact sheet (default: one
+                                 still per scene); --at takes seconds, or scene:line for
+                                 the end of a line and scene:line:word just after a word
   sizzlr render <script> [--quality draft|standard|high] [--no-extras]
                                  build and render the MP4, subtitles, transcript,
                                  poster and GIF teaser next to the script
@@ -76,6 +78,20 @@ const progress = (describe: (done: number, total: number) => string) => {
   };
 };
 
+/**
+ * A `--at` entry in seconds ("12.5"), or a place in the script: "3:1" is the end of scene 3's
+ * line 1, when everything that line reveals is on screen; "3:1:merge" is just after that word.
+ */
+const stillTime = (scenes: TimedScene[], spec: string) => {
+  if (!spec.includes(":")) return Number(spec);
+  const [si, li, word] = spec.split(":");
+  const scene = scenes[Number(si)];
+  const line = scene?.lines[Number(li)];
+  if (!scene || !line) throw new Error(`--at ${spec}: no line ${li} in scene ${si}`);
+  if (word === undefined) return Number((line.start + line.speechEnd - 0.05).toFixed(2));
+  return Number((timeAt(scene, Number(li), /^\d+$/.test(word) ? Number(word) : word) + 0.5).toFixed(2));
+};
+
 const needTarget = () => {
   if (target) return target;
   console.error(`sizzlr ${command}: which script? Pass a script.json or a folder holding one.`);
@@ -83,8 +99,9 @@ const needTarget = () => {
 };
 
 const runLint = async (file: string) => {
-  const { findings } = lint(JSON.parse(await readFile(file, "utf8")), dirname(file));
+  const { findings, length } = lint(JSON.parse(await readFile(file, "utf8")), dirname(file));
   for (const f of findings) console.log(`${f.level === "error" ? "error  " : "warning"} ${f.where}: ${f.message}`);
+  if (length) console.log(`About ${length.seconds} s. Longest: ${length.longest.join(", ")}`);
   const errors = findings.filter((f) => f.level === "error").length;
   console.log(findings.length === 0 ? "No findings." : `${errors} error(s), ${findings.length - errors} warning(s)`);
   return errors;
@@ -96,7 +113,9 @@ const runBuild = async () => {
   if ((await runLint(file)) > 0) process.exit(1);
   const started = Date.now();
   const built = await build({ target: file, configPath: values.config, onProgress: progress((done, total) => `speaking line ${done}/${total}`) });
-  console.log(`Built ${show(built.out)}: ${built.scenes.length} scenes, ${built.total.toFixed(1)} s, in ${((Date.now() - started) / 1000).toFixed(0)} s`);
+  const lines = built.scenes.reduce((n, s) => n + s.lines.length, 0);
+  console.log(`Built ${show(built.out)}: ${built.scenes.length} scenes, ${built.total.toFixed(1)} s, in ${((Date.now() - started) / 1000).toFixed(0)} s (${built.spoken} lines spoken, ${lines - built.spoken} from the cache)`);
+  for (const member of Object.values(built.cast)) console.log(`  ${member.name}${member.role ? ` (${member.role})` : ""}: ${member.voice}, ${genderOf(member.voice)}`);
   return built;
 };
 
@@ -121,8 +140,9 @@ const commands: Record<string, () => Promise<void>> = {
   },
   snapshot: async () => {
     const built = await runBuild();
-    const at = values.at ? values.at.split(",").map(Number) : built.scenes.map((s) => Number(Math.max(s.start + 0.3, s.end - 0.4).toFixed(2)));
-    const sheets = await snapshot({ project: built.out, output: join(built.out, "snapshots"), at });
+    const at = values.at ? values.at.split(",").map((spec) => stillTime(built.scenes, spec)) : built.scenes.map((s) => Number(Math.max(s.start + 0.3, s.end - 0.4).toFixed(2)));
+    // Stills at chosen times get their own folder, so the per-scene sheet stays.
+    const sheets = await snapshot({ project: built.out, output: join(built.out, values.at ? "snapshots-at" : "snapshots"), at });
     for (const sheet of sheets) console.log(`Contact sheet: ${show(sheet)}`);
   },
   render: async () => {

@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { z } from "zod";
+import { genderOf } from "./kokoro.ts";
 import type { CastMember, Script } from "./script.ts";
 
 const require = createRequire(import.meta.url);
@@ -156,14 +157,17 @@ export const loadConfig = async ({ explicit, scriptDir }: { explicit?: string; s
 
 /**
  * Gives every cast member a voice and speed. Members without a voice take the first configured
- * voice nobody in the cast uses yet, so two speakers never share a voice.
+ * voice nobody in the cast uses yet, of their gender when they name one, so two speakers never
+ * share a voice and a name never gets the other gender's voice.
  */
 export const assignVoices = (cast: Script["cast"], voices: Config["voices"]) => {
   const used = new Set(Object.values(cast).flatMap((member) => (member.voice ? [member.voice] : [])));
   return Object.fromEntries(
     Object.entries(cast).map(([id, member]): [string, CastMember & { voice: string; speed: number }] => {
       if (member.voice) return [id, { ...member, voice: member.voice, speed: member.speed ?? voices.find((v) => v.voice === member.voice)?.speed ?? 1.15 }];
-      const next = voices.find((v) => !used.has(v.voice)) ?? voices[0] ?? defaultVoices[0]!;
+      const free = voices.filter((v) => !used.has(v.voice) && (!member.gender || genderOf(v.voice) === member.gender));
+      const next = member.gender ? free[0] : (free[0] ?? voices[0] ?? defaultVoices[0]);
+      if (!next) throw new Error(`No free ${member.gender} voice for ${member.name}: add one to "voices" in sizzlr.config.json, or set "voice" in the cast`);
       used.add(next.voice);
       return [id, { ...member, voice: next.voice, speed: member.speed ?? next.speed }];
     }),

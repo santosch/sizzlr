@@ -4,7 +4,10 @@ import { z } from "zod";
 export const toneSchema = z.enum(["plain", "good", "warn", "bad", "accent", "hatch"]);
 
 const at = z.number().int().min(0).optional().describe("Index of the scene's line on which this appears");
-const word = z.number().int().min(0).optional().describe("Word within that line on which this appears");
+const word = z
+  .union([z.string().min(1), z.number().int().min(0)])
+  .optional()
+  .describe("Word within that line on which this appears: the word itself (its first occurrence in `text`), or its 0-based index");
 
 export const lineSchema = z
   .object({
@@ -94,13 +97,13 @@ const shotScene = z
           .object({
             at,
             word,
-            x: z.number().min(0).max(1),
-            y: z.number().min(0).max(1),
-            w: z.number().gt(0).max(1),
-            h: z.number().gt(0).max(1),
+            x: z.number().min(0).max(1).describe("Left edge as a fraction of the image width (0-1)"),
+            y: z.number().min(0).max(1).describe("Top edge as a fraction of the image height (0-1)"),
+            w: z.number().gt(0).max(1).describe("Width as a fraction of the image width"),
+            h: z.number().gt(0).max(1).describe("Height as a fraction of the image height"),
             label: z.string().optional(),
             tone: toneSchema.optional(),
-            zoom: z.number().min(1).max(4).optional(),
+            zoom: z.number().min(1).max(4).optional().describe("Camera zoom; by default as close as the region fits, at most 2.4"),
           })
           .strict(),
       )
@@ -239,6 +242,7 @@ export const castMemberSchema = z
   .object({
     name: z.string().min(1),
     role: z.string().optional(),
+    gender: z.enum(["female", "male"]).optional().describe("Picks the first free configured voice of this gender, so the voice fits the name"),
     voice: z.string().optional().describe("Kokoro voice id; defaults come from the config"),
     speed: z.number().min(0.5).max(2).optional(),
   })

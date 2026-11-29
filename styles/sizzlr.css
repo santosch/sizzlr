@@ -75,7 +75,7 @@ h2 { font-size: 64px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.
 .todos { display: flex; flex-direction: column; gap: 22px; }
 .todo { display: flex; align-items: center; gap: 24px; font-size: 40px; }
 .todo .box { width: 40px; height: 40px; border: 3px solid var(--line-strong); border-radius: 8px; flex: none; }
-.ttag { font-size: 20px; color: var(--muted); background: var(--fill); padding: 4px 10px; border-radius: 6px; }
+.ttag { font-size: 24px; color: var(--muted); background: var(--fill); padding: 4px 12px; border-radius: 6px; }
 .layers { display: flex; flex-direction: column; gap: 18px; }
 .layer { display: flex; align-items: center; gap: 28px; padding: 26px 34px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: 0 12px 34px rgba(0, 0, 0, 0.06); max-width: 1400px; }
 .lnum { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; font-size: 24px; color: var(--on-accent); background: var(--accent); flex: none; }

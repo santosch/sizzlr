@@ -41,13 +41,22 @@ const shorthand = (node: Node, scene = false): string => {
   if (node.type === "object" || node.properties) {
     const required = new Set(node.required ?? []);
     // Lines look the same in every scene; the reference names them once.
-    const fields = Object.entries(node.properties ?? {}).map(([key, inner]) => (scene && key === "lines" ? "lines: Line[]" : `${key}${required.has(key) ? "" : "?"}: ${shorthand(inner)}`));
+    const fields = Object.entries(node.properties ?? {}).map(([key, inner]) => `${key}${required.has(key) ? "" : "?"}: ${scene && key === "lines" ? "Line[]" : shorthand(inner)}`);
     return `{ ${fields.join(", ")} }`;
   }
   return Array.isArray(node.type) ? node.type.join(" | ") : (node.type ?? "unknown");
 };
 
-const wrap = (type: string) => (type.includes(" | ") ? `(${type})` : type);
+/** Parentheses around a union, so `[]` applies to all of it; a union inside braces needs none. */
+const wrap = (type: string) => {
+  let depth = 0;
+  const topLevelUnion = [...type].some((ch, i) => {
+    if ("{[(".includes(ch)) depth++;
+    if ("}])".includes(ch)) depth--;
+    return depth === 0 && type.startsWith(" | ", i);
+  });
+  return topLevelUnion ? `(${type})` : type;
+};
 
 /** Timing fields; the reference explains them once instead of under every element. */
 const TIMING = /(^|\.)(at|word|[a-zA-Z]+At)$/;
@@ -76,7 +85,7 @@ export const elementsReference = () => {
   const intro = [
     `**\`Line\`** \`${shorthand(line)}\``,
     `**\`Tone\`** \`${toneSchema.options.map((t) => JSON.stringify(t)).join(" | ")}\``,
-    "Timing: `at` is the index of the scene's line (0-based) on which an item appears; `word` is the word in that line, counted 0-based in `text` with `==` removed (not in `say`). `subAt`, `captionAt`, `footnoteAt`, `stickerAt` and `zoomOutAt` are line indexes too.",
+    "Timing: `at` is the index of the scene's line (0-based) on which an item appears; `word` is the word in that line it lands on: the word itself (`\"word\": \"cache\"`, its first occurrence in `text`, case and punctuation ignored; a phrase works too) or its 0-based index in `text` with `==` removed (not in `say`). `subAt`, `captionAt`, `footnoteAt`, `stickerAt` and `zoomOutAt` are line indexes too.",
   ];
   return [...intro, ...blocks].join("\n\n");
 };

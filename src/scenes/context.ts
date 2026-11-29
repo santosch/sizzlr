@@ -13,7 +13,7 @@ export type SceneContext = {
   motion: Motion;
   portrait: boolean;
   /** Time of line `at` (word `word`) of this scene. */
-  at: (at?: number, word?: number) => number;
+  at: (at?: number, word?: number | string) => number;
   /** Escaped text whose ==marks== get a marker stroke drawn shortly after `time`. */
   rich: (text: string, time?: number) => string;
   /** One word, with its marker stroke when it sits inside a ==mark==. */
@@ -42,7 +42,7 @@ export const createMarks = (motion: Motion) => {
 /** Dates, versions and times ("2026-09-30", "1.2.3", "10:30") never break across lines. */
 const keepTogether = (html: string) => html.replace(/\d+(?:[-/.:]\d+)+/g, (m) => `<span class="nobr">${m}</span>`);
 
-export const sceneTime = (scene: TimedScene) => (at?: number, word?: number) => timeAt(scene, at, word);
+export const sceneTime = (scene: TimedScene) => (at?: number, word?: number | string) => timeAt(scene, at, word);
 
 /** Items that appear on the same line follow each other with this gap. */
 export const STAGGER = 0.35;
@@ -51,7 +51,7 @@ export const STAGGER = 0.35;
  * When each item appears: on its `word` when it names one, otherwise on its line, a little after
  * the items before it on the same line.
  */
-export const staggered = <T extends { at?: number | undefined; word?: number | undefined }>(items: T[], ctx: SceneContext, gap = STAGGER) => {
+export const staggered = <T extends { at?: number | undefined; word?: number | string | undefined }>(items: T[], ctx: SceneContext, gap = STAGGER) => {
   const seen = new Map<number, number>();
   return items.map((item) => {
     const line = item.at ?? 0;

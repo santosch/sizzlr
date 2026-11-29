@@ -7,11 +7,13 @@
   "cast": {
     "rev": {
       "name": "Max",
-      "role": "Reviewer"
+      "role": "Reviewer",
+      "gender": "male"
     },
     "auth": {
       "name": "Ava",
-      "role": "Author"
+      "role": "Author",
+      "gender": "female"
     }
   },
   "scenes": [

@@ -5,9 +5,9 @@ import { compose } from "./compose.ts";
 import { addChapters, chapters, poster, subtitles, teaser, transcript } from "./outputs.ts";
 import { renderVideo } from "./hyperframes.ts";
 import { scriptSchema, type Script } from "./script.ts";
-import { plain, sum } from "./text.ts";
+import { plain, round3 } from "./text.ts";
 import { layout } from "./timeline.ts";
-import { synthesize, type Speech } from "./tts.ts";
+import { isSpoken, synthesize, type Speech } from "./tts.ts";
 
 /** A script file, or a folder holding `script.json`. */
 export const scriptPath = (target: string) => (target.endsWith(".json") ? resolve(target) : resolve(target, "script.json"));
@@ -30,15 +30,17 @@ export const build = async ({ target, configPath, onProgress }: { target: string
   const unknown = script.scenes.flatMap((s) => s.lines.filter((l) => !cast[l.who]).map((l) => l.who));
   if (unknown.length > 0) throw new Error(`Lines spoken by someone not in the cast: ${[...new Set(unknown)].join(", ")}`);
 
-  const total = sum(script.scenes.map((s) => s.lines.length));
+  // Progress counts only the lines that need speaking; cached ones cost nothing.
+  const request = (line: Script["scenes"][number]["lines"][number]) => ({ text: line.say ?? plain(line.text), voice: cast[line.who]!.voice, speed: cast[line.who]!.speed });
+  const fresh = script.scenes.flatMap((s) => s.lines).filter((line) => !isSpoken(request(line))).length;
   let done = 0;
   const speech: Speech[][] = [];
   for (const scene of script.scenes) {
     const clips: Speech[] = [];
     for (const line of scene.lines) {
-      const member = cast[line.who]!;
-      clips.push(await synthesize({ text: line.say ?? plain(line.text), voice: member.voice, speed: member.speed }));
-      onProgress?.(++done, total);
+      const cached = isSpoken(request(line));
+      clips.push(await synthesize(request(line)));
+      if (!cached) onProgress?.(++done, fresh);
     }
     speech.push(clips);
   }
@@ -48,8 +50,9 @@ export const build = async ({ target, configPath, onProgress }: { target: string
   const out = join(scriptDir, `${name}.sizzlr`);
   await mkdir(out, { recursive: true });
   const stats = await compose({ script, config, cast, scenes: timed.scenes, total: timed.total, scriptDir, out });
-  await writeFile(join(out, "timings.json"), JSON.stringify({ total: timed.total, scenes: timed.scenes.map(({ type, start, end }) => ({ type, start, end })) }, null, 2));
-  return { file, scriptDir, name, out, script, config, cast, scenes: timed.scenes, total: timed.total, ...stats };
+  const timings = timed.scenes.map(({ type, start, end, lines }) => ({ type, start, end, lines: lines.map((l) => ({ who: l.who, start: round3(l.start + l.lead), end: round3(l.start + l.speechEnd), text: l.text })) }));
+  await writeFile(join(out, "timings.json"), JSON.stringify({ total: timed.total, scenes: timings }, null, 2));
+  return { file, scriptDir, name, out, script, config, cast, scenes: timed.scenes, total: timed.total, spoken: fresh, ...stats };
 };
 
 /** Renders a built project, then writes subtitles, transcript, chapters, poster and teaser next to it. */

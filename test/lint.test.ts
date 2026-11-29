@@ -44,6 +44,29 @@ describe("lint", () => {
     expect(found[0]).toMatch(/^error: custom scenes cannot load/);
   });
 
+  it("finds a word anchor by the word itself and errors when the line lacks it", () => {
+    const chips = (word: string | number) => ({ type: "chips", heading: "H", items: [{ label: "x", word }], lines: say("The cold start is gone.") });
+    expect(messages(base([chips("cold start")]))).toEqual([]);
+    expect(messages(base([chips("Gone")]))).toEqual([]);
+    expect(messages(base([chips("warm")]))).toContain('error: "warm" is not in line 0: "The cold start is gone."');
+    expect(messages(base([chips(9)])).some((m) => m.includes("past the end of line 0"))).toBe(true);
+  });
+
+  it("checks data-word in custom scenes", () => {
+    const html = '<div data-at="0" data-word="later">x</div>';
+    expect(messages(base([{ type: "custom", html, lines: say("Now.") }]))).toContain('error: "later" is not in line 0: "Now."');
+  });
+
+  it("warns when a cast of two leaves gender and voice open", () => {
+    const cast = { a: { name: "Max", gender: "male" }, b: { name: "Ava" } };
+    const found = messages(base([{ type: "punch", text: "Hi", lines: say("Hi there.") }], { cast }));
+    expect(found.filter((m) => m.includes("no gender or voice"))).toHaveLength(1);
+  });
+
+  it("always reports the estimated length", () => {
+    expect(lint(base([{ type: "punch", text: "Hi", lines: say("Hi there.") }]), process.cwd()).length?.seconds).toBeGreaterThan(0);
+  });
+
   it("reports missing screenshots", () => {
     expect(messages(base([{ type: "shot", image: "missing.png", lines: say() }]))).toContain("error: image not found: missing.png");
   });

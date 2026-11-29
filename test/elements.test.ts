@@ -7,7 +7,7 @@ import { elementsReference, withElementsReference } from "../src/elements.ts";
 describe("elementsReference", () => {
   it("names shared types once and keeps nested fields", () => {
     const reference = elementsReference();
-    expect(reference).toContain("**`decisions`** `{ heading: string, items: { topic: string, after: string, why?: string, at?: int, word?: int }[], lines: Line[] }`");
+    expect(reference).toContain("**`decisions`** `{ heading: string, items: { topic: string, after: string, why?: string, at?: int, word?: string | int }[], lines?: Line[] }`");
     expect(reference).toContain("tone?: Tone");
     expect(reference).toContain("custom?: boolean, lines?: int");
   });

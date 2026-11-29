@@ -1,6 +1,6 @@
 import type { Line, Scene } from "./script.ts";
 import type { Speech } from "./tts.ts";
-import { plain, round3, sum } from "./text.ts";
+import { plain, round3, sum, wordIndex } from "./text.ts";
 
 export type Word = { w: string; at: number };
 export type TimedLine = Line & Speech & { start: number; words: Word[] };
@@ -53,9 +53,11 @@ export const layout = (scenes: Scene[], speech: Speech[][]): { scenes: TimedScen
 };
 
 /** The time an item tied to line `at` (and optionally word `word`) appears. */
-export const timeAt = (scene: TimedScene, at = 0, word?: number) => {
+export const timeAt = (scene: TimedScene, at = 0, word?: number | string) => {
   const line = scene.lines[Math.min(at, scene.lines.length - 1)];
   if (!line) return scene.start + 0.2;
   if (word === undefined) return line.words[0]?.at ?? line.start;
-  return line.words[Math.min(word, line.words.length - 1)]?.at ?? line.start;
+  const index = wordIndex(line.text, word);
+  if (index === -1) throw new Error(`"${word}" is not in line ${at} of the ${scene.type} scene: "${line.text}"`);
+  return line.words[Math.min(index, line.words.length - 1)]?.at ?? line.start;
 };

@@ -20,6 +20,16 @@ describe("assignVoices", () => {
     expect(cast.b?.voice).toBe("af_heart");
   });
 
+  it("gives a member a voice of their gender, whatever the cast order", () => {
+    const cast = assignVoices({ rev: { name: "Max", gender: "male" }, auth: { name: "Ava", gender: "female" } }, voices);
+    expect(cast.rev?.voice).toBe("bm_george");
+    expect(cast.auth?.voice).toBe("af_heart");
+  });
+
+  it("fails when no free voice of a gender is configured", () => {
+    expect(() => assignVoices({ a: { name: "Max", gender: "male" }, b: { name: "Tom", gender: "male" } }, voices)).toThrow(/No free male voice for Tom/);
+  });
+
   it("keeps an explicit speed", () => {
     expect(assignVoices({ a: { name: "A", speed: 0.9 } }, voices).a?.speed).toBe(0.9);
   });
