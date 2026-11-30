@@ -55,7 +55,8 @@
     for (const c of data.counters) {
       const p = Math.min(1, Math.max(0, (time - c.start) / c.dur));
       const el = document.querySelector(c.sel);
-      if (el) el.textContent = Math.round(c.from + (c.to - c.from) * EASE_FN[c.ease](p)).toLocaleString("en-US");
+      const n = c.from + (c.to - c.from) * EASE_FN[c.ease](p);
+      if (el) el.textContent = n.toLocaleString("en-US", { minimumFractionDigits: c.decimals, maximumFractionDigits: c.decimals });
     }
   };
 
@@ -74,17 +75,8 @@
   // Lower-case letters and digits only, to match written words against spoken ones.
   const norm = (w) => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 
-  // A data-word is a 0-based index or the word itself (its first occurrence in the line).
-  const timeOf = (timing, at, word) => {
-    const line = timing.lines[Math.min(at, timing.lines.length - 1)];
-    if (!line) return timing.start + 0.3;
-    if (word === undefined || word === "") return line.words[0] ? line.words[0].at : line.start;
-    const index = /^\d+$/.test(word) ? Number(word) : line.words.findIndex((w) => norm(w.w) === norm(word));
-    const w = line.words[Math.min(Math.max(index, 0), line.words.length - 1)];
-    return w ? w.at : line.start;
-  };
-
-  // Custom scenes: elements marked data-at (and data-word) appear as they are spoken.
+  // Custom scenes: elements marked data-at (and data-word) appear as they are spoken, at the
+  // data-time the build resolved for them.
   const ANIMS = {
     fade: [{ opacity: 0 }, { opacity: 1 }],
     slide: [frame({ opacity: 0, y: 28 }), frame({ opacity: 1, y: 0 })],
@@ -93,10 +85,10 @@
   };
   for (const [id, timing] of Object.entries(data.timing)) {
     if (timing.type !== "custom") continue;
-    document.querySelectorAll(`#${id} [data-at]`).forEach((el) => {
+    document.querySelectorAll(`#${id} [data-time]`).forEach((el) => {
       const kind = el.dataset.anim in ANIMS ? el.dataset.anim : "slide";
       if (kind === "draw") el.setAttribute("pathLength", "1");
-      play(el, ANIMS[kind], { start: timeOf(timing, Number(el.dataset.at), el.dataset.word), dur: kind === "draw" ? 0.9 : 0.45, ease: kind === "pop" ? "back.out" : "power3.out" });
+      play(el, ANIMS[kind], { start: Number(el.dataset.time), dur: kind === "draw" ? 0.9 : 0.45, ease: kind === "pop" ? "back.out" : "power3.out" });
     });
   }
 

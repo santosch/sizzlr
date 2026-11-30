@@ -11,6 +11,7 @@ export const skillFolders = (root: string, global: boolean) =>
     ? { claude: join(homedir(), ".claude/skills/sizzlr"), codex: join(homedir(), ".agents/skills/sizzlr") }
     : { claude: join(root, ".claude/skills/sizzlr"), codex: join(root, ".agents/skills/sizzlr") };
 
+/** The config `sizzlr init` writes: every default spelled out, ready to edit. */
 export const starterConfig = {
   $schema: "https://raw.githubusercontent.com/santosch/sizzlr/main/schema/config.schema.json",
   brand: { name: "My project" },

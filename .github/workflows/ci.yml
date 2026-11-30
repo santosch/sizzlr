@@ -22,8 +22,8 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
-      - name: Schemas are up to date
-        run: node dist/cli.js schema --out schema && git diff --exit-code schema
+      - name: Schemas and the skill's element reference are up to date
+        run: npm run generate && git diff --exit-code schema skills
       - run: npm pack --dry-run
 
   render:

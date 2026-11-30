@@ -9,6 +9,7 @@ const word = z
   .optional()
   .describe("Word within that line on which this appears: the word itself (its first occurrence in `text`), or its 0-based index");
 
+/** One spoken line: who says it, what is shown, and optionally how it is pronounced. */
 export const lineSchema = z
   .object({
     who: z.string().min(1).describe("Cast id of the speaker"),
@@ -69,7 +70,7 @@ const chartScene = z
         z
           .object({
             label: z.string(),
-            values: z.array(z.number()).min(1),
+            values: z.array(z.number().min(0)).min(1).describe("Measured values, one per series; the axis starts at 0"),
             labels: z.array(z.string()).optional().describe("Display text per value, e.g. '3,062 ms'"),
             tones: z.array(toneSchema).optional(),
             at,
@@ -231,6 +232,7 @@ const customScene = z
   })
   .strict();
 
+/** Every element of the catalogue, told apart by `type`. */
 export const sceneSchema = z.discriminatedUnion("type", [
   titleScene,
   punchScene,
@@ -253,6 +255,7 @@ export const sceneSchema = z.discriminatedUnion("type", [
   customScene,
 ]);
 
+/** A speaker: name, role, and the gender their voice is picked by. */
 export const castMemberSchema = z
   .object({
     name: z.string().min(1),
@@ -263,6 +266,7 @@ export const castMemberSchema = z
   })
   .strict();
 
+/** `script.json`: the cast and the scenes, with what each speaker says in each. */
 export const scriptSchema = z
   .object({
     $schema: z.string().optional(),
@@ -285,4 +289,5 @@ export type CastMember = z.infer<typeof castMemberSchema>;
 export type Script = z.infer<typeof scriptSchema>;
 export type SceneType = Scene["type"];
 
+/** The names of all elements. */
 export const sceneTypes = sceneSchema.options.map((option) => option.shape.type.value);

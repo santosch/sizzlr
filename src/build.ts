@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { assignVoices, loadConfig, type Config } from "./config.ts";
 import { compose } from "./compose.ts";
@@ -6,13 +6,15 @@ import { addChapters, chapters, poster, subtitles, teaser, transcript } from "./
 import { renderVideo } from "./hyperframes.ts";
 import { scriptSchema, type Script } from "./script.ts";
 import { plain, round3 } from "./text.ts";
+import { parseWith, readJson } from "./json.ts";
 import { layout } from "./timeline.ts";
 import { isSpoken, synthesize, type Speech } from "./tts.ts";
 
 /** A script file, or a folder holding `script.json`. */
 export const scriptPath = (target: string) => (target.endsWith(".json") ? resolve(target) : resolve(target, "script.json"));
 
-export const readScript = async (file: string): Promise<Script> => scriptSchema.parse(JSON.parse(await readFile(file, "utf8")));
+/** Reads and validates a script; errors name the file. */
+export const readScript = async (file: string): Promise<Script> => parseWith(scriptSchema, await readJson(file), file);
 
 export type BuildResult = Awaited<ReturnType<typeof build>>;
 

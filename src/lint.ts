@@ -30,7 +30,7 @@ const crowding = (scene: Scene): [number, number] | undefined =>
     .with({ type: "code" }, (s): [number, number] => [s.code.length, 10])
     .otherwise(() => undefined);
 
-/** Line indexes (`at`) a scene refers to. */
+/** Line indexes (`at`, `…At`, a punch's `line`) a scene refers to. */
 const refs = (scene: Scene): number[] => {
   const ats: (number | undefined)[] = [];
   const collect = (value: unknown) => {
@@ -38,7 +38,7 @@ const refs = (scene: Scene): number[] => {
     else if (value && typeof value === "object")
       for (const [key, inner] of Object.entries(value)) {
         if (key === "lines") continue;
-        if ((key === "at" || key.endsWith("At")) && typeof inner === "number") ats.push(inner);
+        if ((key === "at" || key === "line" || key.endsWith("At")) && typeof inner === "number") ats.push(inner);
         else collect(inner);
       }
   };
@@ -116,12 +116,14 @@ export const lint = (raw: unknown, scriptDir: string): { script?: Script; findin
     });
     for (const path of openMarkers(scene, where(i, scene))) add("error", path, "unpaired `==`; marks open and close with `==` on both sides");
     for (const ref of wordRefs(scene)) {
-      const line = scene.lines[ref.at];
+      // An `at` past the last line lands on the last line, as it does in the build.
+      const at = Math.min(ref.at, scene.lines.length - 1);
+      const line = scene.lines[at];
       if (!line) continue;
       const count = plain(line.text).split(/\s+/).filter(Boolean).length;
       const index = wordIndex(line.text, ref.word);
-      if (index === -1) add("error", `${where(i, scene)}${ref.path}`, `"${ref.word}" is not in line ${ref.at}: "${plain(line.text)}"`);
-      else if (index >= count) add("warning", `${where(i, scene)}${ref.path}`, `word ${index} is past the end of line ${ref.at} (${count} words); it lands on the last word`);
+      if (index === -1) add("error", `${where(i, scene)}${ref.path}`, `"${ref.word}" is not in line ${at}: "${plain(line.text)}"`);
+      else if (index >= count) add("warning", `${where(i, scene)}${ref.path}`, `word ${index} is past the end of line ${at} (${count} words); it lands on the last word`);
     }
     for (const at of refs(scene)) if (at >= Math.max(1, scene.lines.length)) add("warning", where(i, scene), `refers to line ${at}, but the scene has ${scene.lines.length} line(s)`);
     if (scene.lines.length === 0 && scene.type !== "chapter") add("warning", where(i, scene), "has no lines; nothing is said while it is on screen");

@@ -1,15 +1,25 @@
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { loadModel as loadKokoro, MODEL_KEY, SAMPLE_RATE, speak } from "./kokoro.ts";
+import { z } from "zod";
 import { round3 } from "./text.ts";
 
 /** Where models and generated speech are cached; `SIZZLR_CACHE` overrides it. */
 export const cacheRoot = () => process.env.SIZZLR_CACHE ?? join(process.env.XDG_CACHE_HOME ?? join(homedir(), ".cache"), "sizzlr");
 
-export type Speech = { file: string; duration: number; lead: number; speechEnd: number };
+/** What the cache keeps about a clip next to its WAV file. */
+const speechInfoSchema = z.object({ duration: z.number(), lead: z.number(), speechEnd: z.number() });
+
+export type Speech = { file: string } & z.infer<typeof speechInfoSchema>;
+
+/**
+ * Part of every speech cache key. Bump it when text normalisation or phonemes change, so cached
+ * lines are spoken again.
+ */
+const SPEECH_VERSION = 1;
 
 /** Loads the voice model, downloading it into the cache on first use. */
 export const loadModel = () => loadKokoro(cacheRoot());
@@ -58,7 +68,7 @@ type SpeechRequest = { text: string; voice: string; speed: number };
 /** Where the cached clip and its measurements for one line live. */
 const speechFiles = ({ text, voice, speed }: SpeechRequest) => {
   const dir = join(cacheRoot(), "speech");
-  const key = createHash("sha1").update(`${MODEL_KEY}|${voice}|${speed}|${text}`).digest("hex").slice(0, 20);
+  const key = createHash("sha1").update(`${MODEL_KEY}|${SPEECH_VERSION}|${voice}|${speed}|${text}`).digest("hex").slice(0, 20);
   return { dir, file: join(dir, `${key}.wav`), meta: join(dir, `${key}.json`) };
 };
 
@@ -71,11 +81,14 @@ export const isSpoken = (request: SpeechRequest) => {
 /** Speech for one line, from the cache when the same voice, speed and text were spoken before. */
 export const synthesize = async ({ text, voice, speed }: SpeechRequest): Promise<Speech> => {
   const { dir, file, meta } = speechFiles({ text, voice, speed });
-  if (isSpoken({ text, voice, speed })) return { file, ...(JSON.parse(await readFile(meta, "utf8")) as Omit<Speech, "file">) };
+  if (isSpoken({ text, voice, speed })) return { file, ...speechInfoSchema.parse(JSON.parse(await readFile(meta, "utf8"))) };
   const audio = await speak({ text, voice, speed, cacheDir: cacheRoot() });
   const info = { duration: round3(audio.length / SAMPLE_RATE), ...speechBounds(audio) };
   await mkdir(dir, { recursive: true });
-  await writeFile(file, encodeWav(audio));
-  await writeFile(meta, JSON.stringify(info));
+  // Written to temporary names first, so an interrupted build never leaves a half-written clip.
+  await writeFile(`${file}.tmp`, encodeWav(audio));
+  await writeFile(`${meta}.tmp`, JSON.stringify(info));
+  await rename(`${file}.tmp`, file);
+  await rename(`${meta}.tmp`, meta);
   return { file, ...info };
 };

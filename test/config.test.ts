@@ -30,6 +30,14 @@ describe("assignVoices", () => {
     expect(() => assignVoices({ a: { name: "Max", gender: "male" }, b: { name: "Tom", gender: "male" } }, voices)).toThrow(/No free male voice for Tom/);
   });
 
+  it("fails when the configured voices run out", () => {
+    expect(() => assignVoices({ a: { name: "A" }, b: { name: "B" }, c: { name: "C" } }, voices)).toThrow(/No free voice for C/);
+  });
+
+  it("fails when two members name the same voice", () => {
+    expect(() => assignVoices({ a: { name: "A", voice: "af_heart" }, b: { name: "B", voice: "af_heart" } }, voices)).toThrow(/share a voice/);
+  });
+
   it("keeps an explicit speed", () => {
     expect(assignVoices({ a: { name: "A", speed: 0.9 } }, voices).a?.speed).toBe(0.9);
   });

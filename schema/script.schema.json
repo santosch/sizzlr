@@ -416,8 +416,10 @@
                       "minItems": 1,
                       "type": "array",
                       "items": {
-                        "type": "number"
-                      }
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "description": "Measured values, one per series; the axis starts at 0"
                     },
                     "labels": {
                       "description": "Display text per value, e.g. '3,062 ms'",

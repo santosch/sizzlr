@@ -7,9 +7,9 @@ doc into a short narrated video: two voices talking it through, the real code, t
 charts and diagrams that appear as they are mentioned. Everything renders on your machine. No
 accounts, no API keys, no cloud.
 
-[![A sizzlr video: a two-voice walkthrough of a pull request](docs/demo.gif)](docs/demo.mp4)
+[![A sizzlr video: a two-voice walkthrough of a pull request](https://raw.githubusercontent.com/santosch/sizzlr/main/docs/demo.gif)](https://github.com/santosch/sizzlr/raw/main/docs/demo.mp4)
 
-<sub>A silent cut of the [`tour` example](examples/tour/script.json), made from a fictional PR. [Watch the full 86-second video with sound](docs/demo.mp4).</sub>
+<sub>A silent cut of the [`tour` example](https://github.com/santosch/sizzlr/blob/main/examples/tour/script.json), made from a fictional PR. [Watch the full 89-second video with sound](https://github.com/santosch/sizzlr/raw/main/docs/demo.mp4).</sub>
 
 ## How it works
 
@@ -51,7 +51,8 @@ contact sheet of the scenes and renders the video.
 ### Other ways to install the skill
 
 ```bash
-npx sizzlr init --global          # for every project: ~/.claude/skills and ~/.agents/skills
+npx sizzlr init --global          # skill for every project: ~/.claude/skills and ~/.agents/skills
+                                  # (the config still goes into the current folder)
 npx skills add santosch/sizzlr    # with the skills CLI, for any agent it supports
 ```
 
@@ -71,11 +72,14 @@ The skill drives these; you can run them yourself too.
 | `sizzlr init` | install the skill, write `sizzlr.config.json` (`--global`, `--force`, `--no-skill`, `--no-config`) |
 | `sizzlr lint <script>` | check a script against the schema and the catalogue's rules |
 | `sizzlr build <script>` | speak the lines and write the HyperFrames project |
-| `sizzlr snapshot <script>` | build, then save one still per scene as contact sheets (`--at 2,10,20` for other times) |
+| `sizzlr snapshot <script>` | build, then save one still per scene as contact sheets (`--at 2,10,20` for seconds, `--at 4:1,4:2:merge` for the end of a line or a word) |
 | `sizzlr render <script>` | build and render the MP4 and its companions (`--quality draft\|standard\|high`, `--no-extras`) |
 | `sizzlr voices` | list the voices |
 | `sizzlr schema` | print the script's JSON schema (`--out <dir>` writes both schemas) |
 | `sizzlr doctor` | check Node, FFmpeg, Chrome and the voice model |
+
+Every command takes `--config <file>` to use a config other than the nearest `sizzlr.config.json`;
+`sizzlr --version` prints the version.
 
 `<script>` is a `script.json` or a folder holding one. The project is written to `<name>.sizzlr/`
 next to the script and the outputs to `<name>.mp4`, `.vtt`, `.transcript.md`, `.png` and `.gif`.
@@ -91,8 +95,8 @@ speaks the lines that changed.
   "title": "Cache search results at the edge",
   "source": "PR #42",
   "cast": {
-    "rev": { "name": "Max", "role": "Reviewer" },
-    "auth": { "name": "Ava", "role": "Author" }
+    "rev": { "name": "Max", "role": "Reviewer", "gender": "male" },
+    "auth": { "name": "Ava", "role": "Author", "gender": "female" }
   },
   "scenes": [
     {
@@ -106,7 +110,7 @@ speaks the lines that changed.
       "heading": "Check the cache ==first==",
       "nodes": [
         { "label": "Request", "at": 0 },
-        { "label": "Edge cache", "tone": "accent", "at": 0, "word": 5 },
+        { "label": "Edge cache", "tone": "accent", "at": 0, "word": "edge cache" },
         { "label": "Database", "at": 1 }
       ],
       "lines": [
@@ -118,10 +122,11 @@ speaks the lines that changed.
 }
 ```
 
-`at` is the line of the scene on which an item appears, `word` the word in that line, so things
-land as they are said. `==marks==` get a marker stroke. Two full examples live in
-[`examples/`](examples): [`sizzlr-intro`](examples/sizzlr-intro/script.json) and
-[`tour`](examples/tour/script.json), which uses every element on a fictional PR.
+`at` is the line of the scene on which an item appears, `word` the word or phrase in that line, so
+things land as they are said. `==marks==` get a marker stroke. Two full examples live in
+[`examples/`](https://github.com/santosch/sizzlr/tree/main/examples): [`sizzlr-intro`](https://github.com/santosch/sizzlr/blob/main/examples/sizzlr-intro/script.json)
+and [`tour`](https://github.com/santosch/sizzlr/blob/main/examples/tour/script.json), a fictional PR. Between them they use every
+element.
 
 ## Elements
 
@@ -145,11 +150,11 @@ bar charts of font sizes.
 | `table` | key and value, or situation and behaviour, in 2-3 columns: exit codes, config options, what happens when |
 | `chips` | what is included |
 | `todo` | what is next or still open |
-| `chapter` | chapters for videos over two minutes |
+| `chapter` | chapters for videos over two and a half minutes |
 | `outro` | the last word, with a stamp |
 | `custom` | the agent's own HTML and CSS when nothing else fits |
 
-The full rules are in the [skill](skills/sizzlr/SKILL.md).
+The full rules are in the [skill](https://github.com/santosch/sizzlr/blob/main/skills/sizzlr/SKILL.md).
 
 ## Config
 
@@ -181,20 +186,22 @@ is optional.
   Geist and Geist Mono.
 - **Colors** override any of the palette's tokens per theme: `background`, `surface`, `ink`,
   `muted`, `line`, `accent`, `second`, `good`, `warn`, `bad`, `highlight`.
-- **Voices** are handed out in order to cast members without a voice of their own; two speakers
-  never share one. `sizzlr voices` lists them all.
+- **Voices** are handed out in order to cast members without a voice of their own, matching each
+  member's `gender`; two speakers never share one, so list two voices of a gender if a cast can
+  have two speakers of it. `sizzlr voices` lists them all.
 - **Style:** `background` is `flat` or `dots`; `disclaimer` puts a one-line "AI-generated from
   <source>" note in the `outro`, in a `corner`, or nowhere (`none`).
 - **Render:** `draft` quality is the default and is plenty for review videos.
 
 ## Speed and cost
 
-On four CPU cores a video renders in roughly two to three times its length: the 50-second intro
-video renders in about two and a half minutes, the 86-second tour in about four. Speech for a 50-second script takes about 40 seconds
-the first time and nothing on rebuilds.
+Measured on 16 CPU cores: the 89-second tour renders in 124 seconds and the 46-second intro in 73,
+about one and a half times their length; on four cores expect two and a half to three times.
+Speech takes about as long again the first time (68 and 38 seconds) and nothing on rebuilds, since
+only changed lines are spoken again.
 
 sizzlr itself costs nothing to run. The agent's work (reading the source and writing the script) is
-a normal agent task; a two-minute PR video takes the agent a few minutes.
+a normal agent task: a fresh agent scripting a 5,500-word plan used about $1 of Claude Opus tokens.
 
 ## Privacy
 
@@ -208,7 +215,7 @@ English. Kokoro has voices for other languages, but the timing and the skill are
 
 ## Licence
 
-sizzlr is [MIT](LICENSE).
+sizzlr is [MIT](https://github.com/santosch/sizzlr/blob/main/LICENSE).
 
 Its voice pipeline runs Kokoro-82M (Apache-2.0) on onnxruntime-web (MIT), with text handling ported
 from [kokoro-js](https://github.com/hexgrad/kokoro) (Apache-2.0). It phonemizes text with [eSpeak NG](https://github.com/espeak-ng/espeak-ng) compiled to WebAssembly
@@ -228,5 +235,5 @@ node src/cli.ts snapshot examples/tour
 node src/cli.ts render examples/sizzlr-intro
 ```
 
-See [AGENTS.md](AGENTS.md) for the code layout and conventions, and [PLAN.md](PLAN.md) for the
+See [AGENTS.md](https://github.com/santosch/sizzlr/blob/main/AGENTS.md) for the code layout and conventions, and [PLAN.md](https://github.com/santosch/sizzlr/blob/main/PLAN.md) for the
 design.

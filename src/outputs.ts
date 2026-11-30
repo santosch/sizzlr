@@ -17,13 +17,16 @@ const stamp = (seconds: number, separator = ".") => {
 
 const short = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 
+/** Cue text for WebVTT: `&`, `<` and `>` escaped, which also keeps a `-->` in a line from breaking its cue. */
+const vttText = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+
 /** WebVTT subtitles, one cue per spoken line, labelled with the speaker. */
 export const subtitles = (scenes: TimedScene[], cast: Record<string, CastMember>) =>
   [
     "WEBVTT",
     ...scenes
       .flatMap((s) => s.lines)
-      .map((line, i) => `${i + 1}\n${stamp(line.start + line.lead)} --> ${stamp(line.start + line.speechEnd)}\n<v ${cast[line.who]?.name ?? line.who}>${plain(line.text)}`),
+      .map((line, i) => `${i + 1}\n${stamp(line.start + line.lead)} --> ${stamp(line.start + line.speechEnd)}\n<v ${vttText(cast[line.who]?.name ?? line.who)}>${vttText(plain(line.text))}`),
   ].join("\n\n") + "\n";
 
 /** The chapters: chapter scenes when there are any, otherwise none. */

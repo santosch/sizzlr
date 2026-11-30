@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { basename, dirname, extname, isAbsolute, join, resolve } from "node:path";
@@ -15,6 +16,7 @@ const require = createRequire(import.meta.url);
 /** The package root, from both `src/` (tests) and `dist/` (published). */
 export const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
+/** Frame size in pixels per format. */
 export const SIZE = { landscape: { width: 1920, height: 1080 }, portrait: { width: 1080, height: 1920 } };
 
 const FONT_FORMAT: Record<string, string> = { ".woff2": "woff2", ".woff": "woff", ".ttf": "truetype", ".otf": "opentype" };
@@ -64,6 +66,10 @@ export type ComposeInput = {
   out: string;
 };
 
+/** JSON that is safe inside a `<script>` element, whatever the script's text holds. */
+const inlineJson = (value: unknown) => JSON.stringify(value).replaceAll("<", "\\u003c");
+
+/** Writes the HyperFrames project: the page, its styles, fonts, images, speech and sound effects. */
 export const compose = async ({ script, config, cast, scenes, total, scriptDir, out }: ComposeInput) => {
   const portrait = script.format === "portrait";
   const { width, height } = SIZE[script.format];
@@ -73,7 +79,9 @@ export const compose = async ({ script, config, cast, scenes, total, scriptDir, 
   const marks = createMarks(motion);
   const asset = async (source: string) => {
     const full = isAbsolute(source) ? source : resolve(scriptDir, source);
-    const path = `assets/img/${basename(full)}`;
+    // Named by a hash of the full path: two images with the same name don't collide, and no
+    // character of the name can break the URL.
+    const path = `assets/img/${createHash("sha1").update(full).digest("hex").slice(0, 12)}${extname(full).toLowerCase()}`;
     await copyFile(full, join(out, path));
     return { path, source: full };
   };
@@ -83,7 +91,7 @@ export const compose = async ({ script, config, cast, scenes, total, scriptDir, 
   const renderHooks: string[] = [];
   for (const [i, scene] of scenes.entries()) {
     const id = `s${i}`;
-    const ctx: SceneContext = { id, scene, script, config, motion, portrait, at: sceneTime(scene), rich: marks.rich, word: marks.word, asset };
+    const ctx: SceneContext = { id, index: i, scene, script, config, motion, portrait, at: sceneTime(scene), rich: marks.rich, word: marks.word, asset };
     const render = renderers[scene.type] as (ctx: SceneContext, scene: TimedScene) => string | Promise<string>;
     const body = await render(ctx, scene);
     if (scene.type === "custom") {
@@ -136,7 +144,7 @@ export const compose = async ({ script, config, cast, scenes, total, scriptDir, 
     const shown = round3(line.start + line.lead - 0.02);
     // The first speaker is highlighted from the first frame, not from their first sound.
     const turn = i === 0 ? 0 : shown;
-    castIds.forEach((cid) => motion.tween(`#spk-${cid}`, undefined, { opacity: cid === line.who ? 1 : 0.35, scale: cid === line.who ? 1 : 0.86 }, turn, 0.18, "power2.out"));
+    castIds.forEach((cid, ci) => motion.tween(`#spk-${ci}`, undefined, { opacity: cid === line.who ? 1 : 0.35, scale: cid === line.who ? 1 : 0.86 }, turn, 0.18, "power2.out"));
     const duration = round3(line.speechEnd - line.lead + (line.pauseAfter ?? 0.06) + 0.02);
     return `<div id="c${i}" class="clip caption-line" data-start="${shown}" data-duration="${duration}" data-track-index="2"><div class="ctext">${line.words.map((w, wi) => `<span class="cw cw${wi}">${esc(w.w)}</span>`).join(" ")}</div></div>`;
   });
@@ -152,7 +160,7 @@ export const compose = async ({ script, config, cast, scenes, total, scriptDir, 
   motion.tween("#progress", { scaleX: 0 }, { scaleX: 1 }, 0, total, "none");
 
   const dock = castIds
-    .map((cid, i) => `<div id="spk-${cid}" class="spk ${i === 0 ? "main" : "second"}"><div class="face">${esc(cast[cid]!.name[0] ?? "?")}</div><div class="nm">${esc(cast[cid]!.name)}${cast[cid]!.role ? `<span>${esc(cast[cid]!.role)}</span>` : ""}</div></div>`)
+    .map((cid, i) => `<div id="spk-${i}" class="spk ${i === 0 ? "main" : "second"}"><div class="face">${esc(cast[cid]!.name[0] ?? "?")}</div><div class="nm">${esc(cast[cid]!.name)}${cast[cid]!.role ? `<span>${esc(cast[cid]!.role)}</span>` : ""}</div></div>`)
     .join("");
 
   // Diagrams are drawn in the page; the runtime needs their scene timing to reveal nodes as they are named.
@@ -193,8 +201,8 @@ ${usesMermaid ? `<script src="assets/mermaid.min.js"></script>` : ""}
   <div id="wipe"></div>
 </div>
 <script>
-window.__SIZZLR__ = ${JSON.stringify({ tweens: motion.tweens, counters: motion.counters, timing, mermaid: usesMermaid ? { colors: config.colors[script.theme], font: config.font.sans.family } : null })};
-window.__SIZZLR_RENDER__ = {${renderHooks.join(",\n")}};
+window.__SIZZLR__ = ${inlineJson({ tweens: motion.tweens, counters: motion.counters, timing, mermaid: usesMermaid ? { colors: config.colors[script.theme], font: config.font.sans.family } : null })};
+window.__SIZZLR_RENDER__ = {${renderHooks.join(",\n").replaceAll("</script", "<\\/script")}};
 </script>
 <script src="assets/player.js"></script>
 </body>

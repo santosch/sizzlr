@@ -2,7 +2,7 @@
   "$schema": "../../schema/script.schema.json",
   "version": 1,
   "title": "sizzlr: plans and PRs as two-voice review videos",
-  "source": "README.md",
+  "source": "README.md and PLAN.md",
   "cast": {
     "rev": { "name": "Max", "role": "Reviewer", "gender": "male" },
     "auth": { "name": "Ava", "role": "Author", "gender": "female" }
@@ -41,17 +41,15 @@
       ]
     },
     {
-      "type": "chart",
-      "heading": "Render time for a ==40-second== video",
-      "unit": "s",
-      "categories": [
-        { "label": "Moving background", "values": [228], "tones": ["bad"], "at": 1 },
-        { "label": "Flat default", "values": [123], "tones": ["good"], "at": 1 }
+      "type": "stats",
+      "heading": "Render time, ==measured==",
+      "items": [
+        { "value": "89 s", "label": "the tour example video", "at": 1, "word": "tour" },
+        { "value": "124 s", "label": "to render it on 16 cores", "at": 1, "word": "rendered" }
       ],
-      "stagger": 0.5,
       "lines": [
         { "who": "rev", "text": "And how long do I wait?" },
-        { "who": "auth", "text": "On four cores, about three times the video's length. The calm default renders almost twice as fast." }
+        { "who": "auth", "text": "The eighty-nine second tour rendered in about two minutes on sixteen cores." }
       ]
     },
     {

@@ -1,6 +1,6 @@
 {
   "title": "Smoke test",
-  "cast": { "a": { "name": "Ava" }, "b": { "name": "Max" } },
+  "cast": { "a": { "name": "Ava", "gender": "female" }, "b": { "name": "Max", "gender": "male" } },
   "scenes": [
     { "type": "punch", "text": "It ==renders.==", "lines": [{ "who": "a", "text": "It renders." }] },
     { "type": "outro", "title": "Done", "lines": [{ "who": "b", "text": "Good." }] }

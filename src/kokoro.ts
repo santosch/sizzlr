@@ -10,14 +10,16 @@ import { z } from "zod";
 /**
  * Kokoro-82M in Node on onnxruntime-web (WebAssembly), which needs no native binaries and no
  * install script. Text normalisation and phoneme fixes follow kokoro-js (Apache-2.0,
- * github.com/hexgrad/kokoro), which sizzlr used before.
+ * github.com/hexgrad/kokoro).
  */
 
 const REPO = "onnx-community/Kokoro-82M-v1.0-ONNX";
 /** Pinned so a change on Hugging Face never changes how a video sounds. */
 const REVISION = "1939ad2a8e416c0acfeecc08a694d14ef25f2231";
 const MODEL_FILE = "onnx/model_quantized.onnx";
+/** Names the model file and revision; part of every speech cache key. */
 export const MODEL_KEY = `${REPO}@${REVISION.slice(0, 7)}/${MODEL_FILE}`;
+/** Kokoro speaks at 24 kHz. */
 export const SAMPLE_RATE = 24000;
 const STYLE_SIZE = 256;
 const MAX_TOKENS = 510;
@@ -109,7 +111,8 @@ const speakMoney = (text: string) => {
   if (!amount.includes(".")) return `${amount} ${bill}${amount === "1" ? "" : "s"}`;
   const [whole = "", fraction = ""] = amount.split(".");
   const coins = parseInt(fraction.padEnd(2, "0"), 10);
-  const coin = dollar ? (coins === 1 ? "cent" : "cents") : coins === 1 ? "penny" : "pence";
+  const [one, many] = dollar ? ["cent", "cents"] : ["penny", "pence"];
+  const coin = coins === 1 ? one : many;
   return `${whole} ${bill}${whole === "1" ? "" : "s"} and ${coins} ${coin}`;
 };
 

@@ -92,7 +92,7 @@ fewer elements, or `custom`; never a wrong one.
 Two scenes of the same type in a row is a smell; three is an error.
 
 What fits on screen: `stats` and `checks` values of a few characters ("214", "1.8 s", "~1.3 MB");
-`chain` up to 6 nodes of one to four words each; `code` lines up to about 90 characters (lint
+`chain` up to 6 nodes of one to four words each; `code` lines up to about 90 characters, 52 in portrait (lint
 warns). Snapshots show what doesn't fit; lint can't see everything.
 
 ### `punch`
@@ -137,8 +137,8 @@ canvas stays empty until someone does. Check the reveals with `snapshot --at`.
 ### `custom`
 
 `html` is your own markup for the scene, `css` is scoped to it, and both can use the theme's
-tokens: `var(--ink)`, `--muted`, `--line`, `--surface`, `--accent`, `--good`, `--warn`, `--bad`,
-`--sans`, `--mono`. Animate with attributes, not scripts:
+tokens: `var(--bg)` (the background), `--surface`, `--ink`, `--muted`, `--line`, `--accent`,
+`--second`, `--good`, `--warn`, `--bad`, `--highlight`, `--sans`, `--mono`. Animate with attributes, not scripts:
 
 - `data-at="1"` appears on line 1 of the scene; `data-word="cache"` on that word in it (or
   `data-word="4"`, its fifth word).
@@ -146,7 +146,8 @@ tokens: `var(--ink)`, `--muted`, `--line`, `--surface`, `--accent`, `--good`, `-
 
 For motion that attributes can't express, `render` is the body of a function `(t, root)` called
 on every frame with the scene's time in seconds; set styles from `t`, never from the clock. Nothing
-may load from the network; put images next to the script and reference them relatively.
+may load from the network; put images next to the script and reference them relatively
+(`<img src="logo.png">`): the build copies every local `src` into the project.
 
 ### Fields of every element
 
@@ -169,6 +170,7 @@ Timing: `at` is the index of the scene's line (0-based) on which an item appears
 
 **`chart`** `{ heading: string, kind?: "bar" | "line" | "area", unit?: string, max?: number, stack?: boolean, series?: { name: string, tone?: Tone }[], categories: { label: string, values: number[], labels?: string[], tones?: Tone[], at?: int, word?: string | int }[], limit?: { value: number, label: string, at?: int }, note?: { text: string, at?: int }, stagger?: number, lines?: Line[] }`
 - `stack`: Stack a category's values (bars only)
+- `categories[].values`: Measured values, one per series; the axis starts at 0
 - `categories[].labels`: Display text per value, e.g. '3,062 ms'
 
 **`shot`** `{ image: string, url?: string, heading?: string, focus?: { at?: int, word?: string | int, x: number, y: number, w: number, h: number, label?: string, tone?: Tone, zoom?: number }[], zoomOutAt?: int, lines?: Line[] }`
@@ -232,8 +234,9 @@ Timing: `at` is the index of the scene's line (0-based) on which an item appears
 Each scene holds the lines spoken while it is on screen. `at` on an item is the index of the
 scene's line on which it appears; `word` picks the word in that line: write the word itself
 (`"word": "cache"`, its first occurrence in the line's `text`; a phrase like `"word": "cold
-start"` works too), so you never count. Lint errors when the word isn't in the line. Every item
-that takes `at` takes `word` too. Put each item on the word that introduces it, and give every
+start"` works too), so you never count. Lint errors when the word isn't in the line. List items
+(nodes, rows, items, code lines, callouts, focus regions, panels, categories) take `word` too;
+`limit`, `note`, `verdicts` and the `…At` fields take a line index only. Put each item on the word that introduces it, and give every
 scene something that appears on its first line, so it never starts empty. Mark the one phrase per heading that matters with `==double equals==`; it gets
 a marker stroke, and punctuation may follow it (`==this==.`).
 
@@ -247,7 +250,8 @@ a marker stroke, and punctuation may follow it (`==this==.`).
 ```
 
 Give every member a `gender` that fits the name: each gets the first free voice of that gender in
-the project's `sizzlr.config.json`, and two speakers never share one. The build prints who speaks
+the project's `sizzlr.config.json`, and two speakers never share one. A cast with two of the same
+gender needs two voices of it in the config's `voices`. The build prints who speaks
 with which voice. Leave `voice` out unless asked; `sizzlr voices` lists them.
 
 ## 7. Check the facts, then build, look and render
@@ -265,7 +269,7 @@ with which voice. Leave `voice` out unless asked; `sizzlr voices` lists them.
    "merge" in line 2, `20` is seconds. These stills go to their own sheet in `snapshots-at/`;
    `timings.json` in `<name>.sizzlr/` lists when each scene and line starts and ends.
 4. `sizzlr render <dir>`: writes `<name>.mp4`, `.vtt` subtitles, `.transcript.md`, a `.png`
-   poster and a `.gif` teaser next to the script. `<name>` is the script's folder name.
+   poster and a `.gif` teaser next to the script. `<name>` is the folder's name for a `script.json`, otherwise the file's name.
 
 Build and render print progress as they go; the build says how many lines it spoke and how many
 came from the cache. Rendering takes about one and a half to three times the video's length on an

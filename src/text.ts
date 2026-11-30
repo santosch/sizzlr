@@ -1,3 +1,4 @@
+/** Escapes text for HTML content and attribute values. */
 export const esc = (value: unknown) =>
   String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -7,6 +8,7 @@ export const plain = (text: string) => text.replace(/==/g, "");
 /** The sum of a list of numbers. */
 export const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
 
+/** Rounds to milliseconds. */
 export const round3 = (n: number) => Math.round(n * 1000) / 1000;
 
 export type MarkedWord = { w: string; marked: boolean };

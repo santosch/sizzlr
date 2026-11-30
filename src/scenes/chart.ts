@@ -18,9 +18,10 @@ const format = (v: number, unit?: string) => `${Number(v.toFixed(2)).toLocaleStr
 
 const toneOf = (s: SceneOf<"chart">, ci: number, vi: number) => s.categories[ci]?.tones?.[vi] ?? s.series?.[vi]?.tone ?? "plain";
 
+/** The top of the axis: a little above the largest value or the limit, and never 0. */
 const chartMax = (s: SceneOf<"chart">) => {
   const totals = s.categories.map((c) => (s.stack ? sum(c.values) : Math.max(...c.values)));
-  return s.max ?? Math.max(...totals, s.limit?.value ?? 0) * 1.12;
+  return s.max ?? (Math.max(...totals, s.limit?.value ?? 0) * 1.12 || 1);
 };
 
 const legend = (s: SceneOf<"chart">) =>
@@ -108,6 +109,7 @@ const lines = (ctx: SceneContext, s: TimedSceneOf<"chart">, max: number) => {
   return `<svg class="lines" viewBox="0 0 ${PLOT.width} ${PLOT.height}" preserveAspectRatio="none">${paths.join("")}</svg><div class="xlabels">${xLabels}</div>`;
 };
 
+/** Bars, lines or areas of measured values, revealed category by category, with an optional limit line. */
 export const chart: SceneRenderer<"chart"> = (ctx, s) => {
   const max = chartMax(s);
   return frame(ctx, s, max, s.kind === "bar" ? bars(ctx, s, max) : lines(ctx, s, max));

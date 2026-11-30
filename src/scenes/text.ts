@@ -1,3 +1,4 @@
+import { match } from "ts-pattern";
 import { esc, markedWords, normalizeWord } from "../text.ts";
 import type { SceneRenderer } from "./context.ts";
 
@@ -8,6 +9,7 @@ const displayWords = (ctx: Parameters<SceneRenderer<"title">>[0], text: string, 
   return words.map((w, i) => `<span class="tw w${i}">${ctx.word(w, start + 0.4)}</span>`).join(" ");
 };
 
+/** A calm opening: kicker, title and subtitle. */
 export const title: SceneRenderer<"title"> = (ctx, s) => {
   if (s.kicker) ctx.motion.reveal(`#${ctx.id} .kicker`, s.start + 0.1, { opacity: 0, y: 16 });
   if (s.subtitle) ctx.motion.reveal(`#${ctx.id} .subtitle`, ctx.at(1));
@@ -37,15 +39,19 @@ export const punch: SceneRenderer<"punch"> = (ctx, s) => {
   return `<div class="stack center"><div class="punch tone-${s.tone ?? "plain"}">${html}</div>${s.sub ? `<div class="psub">${ctx.rich(s.sub, ctx.at(s.subAt ?? li + 1))}</div>` : ""}</div>`;
 };
 
+/** One striking number, counting up when it starts from `countFrom`. */
 export const big: SceneRenderer<"big"> = (ctx, s) => {
   const time = ctx.at(s.at, s.word);
   if (s.kicker) ctx.motion.reveal(`#${ctx.id} .kicker`, s.start + 0.1);
   ctx.motion.reveal(`#${ctx.id} .bignum`, time, { opacity: 0, scale: 0.5 }, "back.out", 0.5);
-  const counts = s.countFrom !== undefined && typeof s.value === "number";
-  if (counts) ctx.motion.count(`#${ctx.id} .bignum .v`, s.countFrom!, s.value as number, time, s.countDuration ?? 1.1, "power2.inOut");
+  const target = typeof s.value === "number" ? s.value : undefined;
+  const counts = s.countFrom !== undefined && target !== undefined;
+  if (s.countFrom !== undefined && target !== undefined) ctx.motion.count(`#${ctx.id} .bignum .v`, s.countFrom, target, time, s.countDuration ?? 1.1, "power2.inOut");
   if (s.label) ctx.motion.reveal(`#${ctx.id} .biglabel`, time + 0.35);
   if (s.footnote) ctx.motion.reveal(`#${ctx.id} .footnote`, ctx.at(s.footnoteAt ?? s.at) + 0.2);
-  const shown = counts ? s.countFrom!.toLocaleString("en-US") : typeof s.value === "number" ? s.value.toLocaleString("en-US") : s.value;
+  const shown = match(s)
+    .when(() => counts, () => (s.countFrom ?? 0).toLocaleString("en-US"))
+    .otherwise(() => (typeof s.value === "number" ? s.value.toLocaleString("en-US") : s.value));
   const wordy = String(s.value).length > 7;
   return `<div class="stack center">
     ${s.kicker ? `<div class="kicker mono">${esc(s.kicker)}</div>` : ""}
@@ -58,17 +64,22 @@ export const big: SceneRenderer<"big"> = (ctx, s) => {
 /** A contents card: every chapter of the video, the current one highlighted. */
 export const chapter: SceneRenderer<"chapter"> = (ctx, s) => {
   const chapters = ctx.script.scenes.flatMap((x) => (x.type === "chapter" ? [x.title] : []));
-  const n = chapters.indexOf(s.title);
+  const n = ctx.script.scenes.slice(0, ctx.index).filter((x) => x.type === "chapter").length;
   ctx.motion.reveal(`#${ctx.id} .chnum`, s.start + 0.05, { opacity: 0, y: 30 }, "power4.out", 0.4);
   ctx.motion.reveal(`#${ctx.id} .chtitle`, s.start + 0.12, { opacity: 0, y: 40 }, "power4.out", 0.45);
   chapters.forEach((_, i) => ctx.motion.reveal(`#${ctx.id} .toc-${i}`, s.start + 0.1 + i * 0.05, { opacity: 0, x: 30 }, "power3.out", 0.35));
-  const state = (i: number) => (i === n ? " now" : i < n ? " done" : "");
+  const state = (i: number) =>
+    match(i)
+      .with(n, () => " now")
+      .when((x) => x < n, () => " done")
+      .otherwise(() => "");
   return `<div class="stack chapterstack">
     <div class="chleft"><div class="chnum mono">Chapter ${n + 1} of ${chapters.length}</div><div class="chtitle">${ctx.rich(s.title, s.start + 0.3)}</div></div>
     <ol class="toc">${chapters.map((c, i) => `<li class="toc-${i}${state(i)}"><span class="mono">${i + 1}</span>${esc(c.replace(/==/g, ""))}</li>`).join("")}</ol>
   </div>`;
 };
 
+/** The last words, a stamp on the last spoken word, and the AI-generated note. */
 export const outro: SceneRenderer<"outro"> = (ctx, s) => {
   if (s.subtitle) ctx.motion.reveal(`#${ctx.id} .subtitle`, s.start + 0.4);
   const last = s.lines.at(-1);

@@ -92,5 +92,24 @@ export const compare: SceneRenderer<"compare"> = (ctx, s) => {
   return `<div class="stack"><div class="chead">${heading(ctx, s.heading)}<span class="illu mono">Illustration · shown at 2×</span></div><div class="panels">${panels.join("")}</div></div>`;
 };
 
-/** The agent's own markup; the runtime reveals `data-at` elements and calls `render(t)`. */
-export const custom: SceneRenderer<"custom"> = (ctx, s) => `<div class="stack custom-root">${s.html}</div>`;
+/** A `data-word` value: an index when it is all digits, otherwise the word or phrase itself. */
+const dataWord = (value?: string) => {
+  if (value === undefined || value === "") return undefined;
+  return /^\d+$/.test(value) ? Number(value) : value;
+};
+
+/**
+ * The agent's own markup; the runtime reveals `data-at` elements at the `data-time` resolved here
+ * and calls `render(t)`. Local files in `src` attributes are copied into the project, relative to
+ * the script.
+ */
+export const custom: SceneRenderer<"custom"> = async (ctx, s) => {
+  let html = s.html.replace(/<[a-zA-Z][^>]*\sdata-at\s*=[^>]*>/g, (tag) => {
+    const at = Number(/data-at\s*=\s*["']?(\d+)/.exec(tag)?.[1] ?? 0);
+    const time = ctx.at(at, dataWord(/data-word\s*=\s*["']([^"']*)["']/.exec(tag)?.[1]));
+    return tag.replace(/\s*\/?>$/, (end) => ` data-time="${time}"${end}`);
+  });
+  const sources = new Set([...html.matchAll(/\bsrc="([^"]+)"/g)].map((m) => m[1]!).filter((src) => !/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(src)));
+  for (const src of sources) html = html.replaceAll(`src="${src}"`, `src="${(await ctx.asset(src)).path}"`);
+  return `<div class="stack custom-root">${html}</div>`;
+};

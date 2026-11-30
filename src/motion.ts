@@ -18,7 +18,10 @@ export type Tween = {
   fill?: "none" | "forwards" | "both";
 };
 
-export type Counter = { sel: string; from: number; to: number; start: number; dur: number; ease: "power2.out" | "power2.inOut" };
+export type Counter = { sel: string; from: number; to: number; decimals: number; start: number; dur: number; ease: "power2.out" | "power2.inOut" };
+
+/** Digits after the decimal point, so a counter ends on exactly the number it counts to. */
+const decimalsOf = (n: number) => String(n).split(".")[1]?.length ?? 0;
 
 export type SoundName = "whoosh" | "pop" | "thud" | "ding";
 export type Cue = { name: SoundName; time: number; volume: number };
@@ -58,7 +61,7 @@ export const createMotion = ({ soundEffects }: { soundEffects: boolean }) => {
   };
 
   const count = (sel: string, from: number, to: number, start: number, dur: number, ease: Counter["ease"] = "power2.out") => {
-    counters.push({ sel, from, to, start: round3(start), dur, ease });
+    counters.push({ sel, from, to, decimals: Math.max(decimalsOf(from), decimalsOf(to)), start: round3(start), dur, ease });
   };
 
   return { tweens, counters, cues, tween, keys, reveal, count, sfx };

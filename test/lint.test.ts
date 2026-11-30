@@ -25,6 +25,15 @@ describe("lint", () => {
     expect(found.some((m) => m.includes("refers to line 3"))).toBe(true);
   });
 
+  it("checks words of late references against the last line, and a punch's line", () => {
+    const found = messages(base([
+      { type: "chips", heading: "H", items: [{ label: "x", at: 3, word: "cache" }], lines: say("One two.") },
+      { type: "punch", text: "Hi", line: 4, lines: say("Hi.") },
+    ]));
+    expect(found).toContain('error: "cache" is not in line 0: "One two."');
+    expect(found.some((m) => m.includes("refers to line 4"))).toBe(true);
+  });
+
   it("flags charts of style values and single numbers", () => {
     const chart = { type: "chart", heading: "Font", unit: "px", categories: [{ label: "Body", values: [16] }], lines: say() };
     const found = messages(base([chart]));

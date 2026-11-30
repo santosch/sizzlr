@@ -28,8 +28,10 @@ Measured, not guessed:
 - **Cost of a video:** the script is written by the agent that already runs. A fresh agent writing
   a script from a 5,500-word plan used 8 model calls (675k cached tokens read, 114k written, 13k
   output), about $1 at Claude Opus 5.5 API prices. Voices and rendering are local CPU, free.
-- **Render speed:** about 2.6-3x real time at 1080p30 in the flat default style; 2x slower with
-  moving backgrounds and camera drift, which is why they are off by default.
+- **Render speed:** about 2.6-3x real time at 1080p30 on four cores in the flat default style; 2x
+  slower with moving backgrounds and camera drift, which is why sizzlr has neither. On 16 cores
+  (0.9.0), the 89-second tour example spoke its 31 lines in 68 s on the first build and rendered in
+  124 s, about 1.4x real time; the 46-second intro spoke 14 lines in 38 s and rendered in 73 s.
 - **Accuracy:** a fresh agent following only the skill produced a script where every number and
   decision checked out against the source. Two failures it made (too long, an overfull scene) are
   now caught by the tool instead of the agent.
@@ -92,17 +94,24 @@ sizzlr/
   package.json              bin: sizzlr; engines: node >=22
   src/
     cli.ts                  init | doctor | voices | lint | build | snapshot | render | schema
+    build.ts                speech, timeline, compose and render in one run
     config.ts               sizzlr.config.json: load, defaults, validate (zod)
-    schema.ts               script.json schema (zod), also emitted as JSON Schema for agents
+    script.ts               script.json schema (zod), also emitted as JSON Schema for agents
+    elements.ts             the element reference in the skill, generated from the schema
     kokoro.ts               Kokoro-82M on onnxruntime-web (WebAssembly): download, phonemes, inference
     tts.ts                  speech cache, silence trimming
     timeline.ts             line, word and scene timing
-    animate.ts              animation data -> Web Animations script; counters via hf-seek
+    text.ts                 escaping, words and ==marks==
+    motion.ts               animation data for the page; counters via hf-seek
     compose.ts              page: scenes, captions, speakers, audio, sound effects, fit-to-frame
     scenes/                 one module per element: markup + animation data
     lint.ts                 length vs target, line length, items per scene, catalogue rules
-  styles/                   base.css, portrait.css (layout only; colours are tokens from the config)
-  assets/fonts/             Geist + Geist Mono (SIL OFL), the defaults
+    hyperframes.ts          runs HyperFrames for stills and the MP4
+    outputs.ts              subtitles, transcript, chapters, poster and GIF
+    init.ts                 installs the skill and writes the starter config
+  runtime/player.js         runs in the page: Web Animations, counters, Mermaid, custom scenes
+  schema/                   the generated JSON Schemas
+  styles/                   sizzlr.css, portrait.css (layout only; colours are tokens from the config)
   assets/sfx/               whoosh, pop, thud, ding (synthesised with FFmpeg, no licence questions)
   skills/sizzlr/SKILL.md    the agent instructions: workflow + element catalogue
   .claude-plugin/           plugin + marketplace manifests for Claude Code
@@ -121,6 +130,7 @@ sizzlr/
 | `sizzlr build <dir>` | voices + project; prints the length, the lines spoken and cached, and who speaks with which voice |
 | `sizzlr snapshot <dir> --at 2,4:1,4:2:merge` | contact sheet for the agent to check: one still per scene, or at seconds, line ends or words |
 | `sizzlr render <dir>` | MP4 next to `script.json` with subtitles, transcript, poster and GIF teaser (draft quality by default; `--quality standard`, `--no-extras`) |
+| `sizzlr schema` | prints the script's JSON Schema; `--out <dir>` writes both schemas |
 
 ### Skill installation, Claude Code and Codex
 
@@ -151,7 +161,7 @@ Everything brand-specific; nothing company-specific ships in the package.
     "dark": { "...": "same keys" }
   },
   "voices": [{ "voice": "af_heart", "speed": 1.2 }, { "voice": "bm_george", "speed": 1.15 }],
-  "style": { "background": "flat | dots | glow", "cameraDrift": false, "soundEffects": true, "disclaimer": "outro | corner | none" },
+  "style": { "background": "flat | dots", "soundEffects": true, "disclaimer": "outro | corner | none" },
   "render": { "quality": "draft", "fps": 30 }
 }
 ```
@@ -230,7 +240,7 @@ Named after the script's folder (`<name>`):
 | onnxruntime-web | MIT | pinned exactly; runs Kokoro in WebAssembly with threads. Chosen over kokoro-js + transformers.js, whose `onnxruntime-node` downloads CUDA binaries in an install script on Linux x64 (and fails: the URL is gone). The WebAssembly build has no install script, works on every platform Node runs on, and measured ~1.7x faster. Text handling is ported from kokoro-js (Apache-2.0) |
 | Kokoro-82M weights and voices | Apache-2.0 | downloaded from Hugging Face on first use, cached; may be mirrored in a sizzlr release later |
 | phonemizer | labelled Apache-2.0, contains eSpeak NG (GPL-3.0) compiled to WebAssembly | accepted: sizzlr stays MIT, the README states that the voice pipeline uses eSpeak NG under GPL-3.0, and that redistributing sizzlr bundled with it means following the GPL for that bundle. Using sizzlr as a CLI is unaffected. Check the licence files in phonemizer before publishing |
-| Geist, Geist Mono | SIL OFL 1.1 | bundled default fonts |
+| Geist, Geist Mono | SIL OFL 1.1 | default fonts, from the `geist` npm package |
 | mermaid | MIT | renders `diagram` scenes to SVG at build time |
 | d3-scale, d3-shape | ISC | chart scales and paths |
 | FFmpeg, Chrome | system | called as separate programs, never bundled (no `ffmpeg-static`, which is GPL-3.0); `hyperframes browser ensure` can fetch Chrome |
@@ -243,14 +253,14 @@ Network on first run: npm, and Hugging Face for the voice model (`huggingface.co
 
 ## Milestones
 
-Milestones 1-4 are done; 5 and 6 are next.
+Milestones 1-5 are done; 6 is next.
 
 1. **Scaffold.** TypeScript package, zod schemas for script and config, CLI skeleton, CI (lint,
    typecheck, schema tests). Reserve the npm name with a `0.0.1` placeholder.
 2. **Port the engine.** Bring `prototype/build.mjs` over as typed modules (tts, timeline, animate,
    compose, scenes). Golden tests on timing; one 3-second render in CI.
 3. **Polish the elements.** Each catalogue element as its own renderer, all of them exercised by
-   `examples/tour`; portrait layouts for all. New: `diagram` (Mermaid), SVG line and area charts,
+   `examples/tour` and `examples/sizzlr-intro` together; portrait layouts for all. New: `diagram` (Mermaid), SVG line and area charts,
    `custom` with its data attributes and network block. Outputs: subtitles, transcript, chapter
    markers, poster and GIF teaser.
 4. **Skill and installers.** `skills/sizzlr/SKILL.md`, `sizzlr init` for Claude Code and Codex, the
@@ -267,7 +277,8 @@ Milestones 1-4 are done; 5 and 6 are next.
    behaviour in design docs; asked for in both rounds) followed, and sparse scenes (chips, todo,
    chain, layers) now sit in the middle of the frame. Open: agents can't hear whether a `say`
    respelling sounds right.
-6. **Publish 0.1.** README with a demo video, docs for config and elements, npm publish.
+6. **Publish 0.9.0.** README with a demo video, docs for config and elements, npm publish. Before
+   it, a full review of the code and docs.
 
 ## Open questions
 

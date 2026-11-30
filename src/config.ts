@@ -1,8 +1,8 @@
 import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { z } from "zod";
+import { parseWith, readJson } from "./json.ts";
 import { genderOf } from "./kokoro.ts";
 import type { CastMember, Script } from "./script.ts";
 
@@ -34,6 +34,7 @@ const paletteSchema = z
   })
   .strict();
 
+/** `sizzlr.config.json`: brand, fonts, colours, voices, style and render settings. */
 export const configSchema = z
   .object({
     $schema: z.string().optional(),
@@ -59,6 +60,7 @@ export const configSchema = z
 export type Palette = z.infer<typeof paletteSchema>;
 export type FontConfig = z.infer<typeof fontSchema>;
 
+/** The default light and dark palettes: white or near-white, neutral cool greys. */
 export const defaultPalettes = {
   light: {
     background: "#ffffff",
@@ -88,6 +90,7 @@ export const defaultPalettes = {
   },
 } satisfies Record<"light" | "dark", Palette>;
 
+/** Voices handed to cast members in order, when the config names none. */
 export const defaultVoices = [
   { voice: "af_heart", speed: 1.2 },
   { voice: "bm_george", speed: 1.15 },
@@ -114,6 +117,7 @@ export type Config = {
   render: { quality: "draft" | "standard" | "high"; fps: number };
 };
 
+/** The config file name; the nearest one above the script applies. */
 export const CONFIG_FILE = "sizzlr.config.json";
 
 /** The config file that applies to a script folder: its own, the nearest parent's, or none. */
@@ -132,8 +136,9 @@ const resolveFont = (font: FontConfig, base: string): FontConfig => ({
   files: font.files?.map((f) => ({ ...f, path: isAbsolute(f.path) ? f.path : resolve(base, f.path) })),
 });
 
+/** A config from its raw JSON, with defaults filled in and font paths resolved against its file. */
 export const parseConfig = (raw: unknown, path?: string): Config => {
-  const parsed = configSchema.parse(raw);
+  const parsed = parseWith(configSchema, raw, path ?? CONFIG_FILE);
   const base = path ? dirname(path) : process.cwd();
   return {
     path,
@@ -149,10 +154,11 @@ export const parseConfig = (raw: unknown, path?: string): Config => {
   };
 };
 
+/** The `--config` file, or the nearest `sizzlr.config.json` above the script, or the defaults. */
 export const loadConfig = async ({ explicit, scriptDir }: { explicit?: string; scriptDir: string }) => {
   const path = explicit ? resolve(explicit) : findConfig(scriptDir);
   if (!path) return parseConfig({});
-  return parseConfig(JSON.parse(await readFile(path, "utf8")), path);
+  return parseConfig(await readJson(path), path);
 };
 
 /**
@@ -161,13 +167,16 @@ export const loadConfig = async ({ explicit, scriptDir }: { explicit?: string; s
  * share a voice and a name never gets the other gender's voice.
  */
 export const assignVoices = (cast: Script["cast"], voices: Config["voices"]) => {
-  const used = new Set(Object.values(cast).flatMap((member) => (member.voice ? [member.voice] : [])));
+  const explicit = Object.values(cast).flatMap((member) => (member.voice ? [member] : []));
+  const shared = explicit.find((member, i) => explicit.findIndex((other) => other.voice === member.voice) !== i);
+  if (shared) throw new Error(`Two cast members use the voice ${shared.voice}; two speakers never share a voice`);
+  const used = new Set(explicit.map((member) => member.voice));
   return Object.fromEntries(
     Object.entries(cast).map(([id, member]): [string, CastMember & { voice: string; speed: number }] => {
       if (member.voice) return [id, { ...member, voice: member.voice, speed: member.speed ?? voices.find((v) => v.voice === member.voice)?.speed ?? 1.15 }];
       const free = voices.filter((v) => !used.has(v.voice) && (!member.gender || genderOf(v.voice) === member.gender));
-      const next = member.gender ? free[0] : (free[0] ?? voices[0] ?? defaultVoices[0]);
-      if (!next) throw new Error(`No free ${member.gender} voice for ${member.name}: add one to "voices" in sizzlr.config.json, or set "voice" in the cast`);
+      const next = free[0];
+      if (!next) throw new Error(`No free ${member.gender ? `${member.gender} ` : ""}voice for ${member.name}: add one to "voices" in sizzlr.config.json, or set "voice" in the cast`);
       used.add(next.voice);
       return [id, { ...member, voice: next.voice, speed: member.speed ?? next.speed }];
     }),

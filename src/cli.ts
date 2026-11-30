@@ -10,6 +10,7 @@ import { packageRoot } from "./compose.ts";
 import { configSchema } from "./config.ts";
 import { renderChecks, snapshot } from "./hyperframes.ts";
 import { init } from "./init.ts";
+import { readJson } from "./json.ts";
 import { lint } from "./lint.ts";
 import { scriptSchema } from "./script.ts";
 import { timeAt, type TimedScene } from "./timeline.ts";
@@ -32,10 +33,11 @@ Usage
                                  poster and GIF teaser next to the script
   sizzlr voices                  list the available voices
   sizzlr schema [--out <dir>]    print or write the JSON schemas
-  sizzlr doctor                  check FFmpeg, Chrome and the voice model
+  sizzlr doctor                  check Node.js, FFmpeg, Chrome and the voice model
 
 <script> is a script.json, or a folder holding one.
-Options: --config <file> picks a config instead of the nearest sizzlr.config.json.`;
+Options: --config <file> picks a config instead of the nearest sizzlr.config.json;
+--version (-v) prints the version, --help (-h) this help.`;
 
 /** Node's fetch ignores HTTPS_PROXY on its own; the voice model download goes through it. */
 if (process.env.HTTPS_PROXY ?? process.env.https_proxy) setGlobalDispatcher(new EnvHttpProxyAgent());
@@ -99,7 +101,7 @@ const needTarget = () => {
 };
 
 const runLint = async (file: string) => {
-  const { findings, length } = lint(JSON.parse(await readFile(file, "utf8")), dirname(file));
+  const { findings, length } = lint(await readJson(file), dirname(file));
   for (const f of findings) console.log(`${f.level === "error" ? "error  " : "warning"} ${f.where}: ${f.message}`);
   if (length) console.log(`About ${length.seconds} s. Longest: ${length.longest.join(", ")}`);
   const errors = findings.filter((f) => f.level === "error").length;
@@ -123,6 +125,13 @@ const schemas = () => ({
   "script.schema.json": z.toJSONSchema(scriptSchema, { io: "input" }),
   "config.schema.json": z.toJSONSchema(configSchema, { io: "input" }),
 });
+
+/** One line of `doctor`'s report, with the fix when the check failed; returns whether it passed. */
+const line = ({ name, ok, detail, hint }: { name: string; ok: boolean; detail: string; hint?: string }) => {
+  console.log(`${ok ? "✓" : "✗"} ${name.padEnd(8)} ${detail}`);
+  if (!ok && hint) console.log(`  ${"".padEnd(8)} ${hint}`);
+  return ok;
+};
 
 const commands: Record<string, () => Promise<void>> = {
   init: async () => {
@@ -167,20 +176,15 @@ const commands: Record<string, () => Promise<void>> = {
     console.log(`Wrote ${Object.keys(all).join(", ")} to ${show(values.out)}`);
   },
   doctor: async () => {
-    const line = ({ name, ok, detail, hint }: { name: string; ok: boolean; detail: string; hint?: string }) => {
-      console.log(`${ok ? "✓" : "✗"} ${name.padEnd(8)} ${detail}`);
-      if (!ok && hint) console.log(`  ${"".padEnd(8)} ${hint}`);
-      return ok;
-    };
     const major = Number(process.versions.node.split(".")[0]);
     const results = [line({ name: "Node.js", ok: major >= 22, detail: process.version, hint: "sizzlr needs Node.js 22 or newer: https://nodejs.org" })];
     for (const check of await renderChecks()) results.push(line(check));
     const started = Date.now();
-    const voices = await loadModel().then(
+    const model = await loadModel().then(
       () => ({ ok: true, detail: `ready in ${((Date.now() - started) / 1000).toFixed(1)} s, cached in ${cacheRoot()}` }),
       (error: unknown) => ({ ok: false, detail: error instanceof Error ? error.message : String(error) }),
     );
-    results.push(line({ name: "Voices", ...voices, hint: "The model comes from huggingface.co on first use; check the network or HTTPS_PROXY." }));
+    results.push(line({ name: "Voices", ...model, hint: "The model comes from huggingface.co on first use; check the network or HTTPS_PROXY." }));
     if (results.includes(false)) process.exit(1);
   },
 };

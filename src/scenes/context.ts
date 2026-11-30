@@ -3,10 +3,12 @@ import type { Motion } from "../motion.ts";
 import type { Script, SceneOf, SceneType } from "../script.ts";
 import type { Timed, TimedScene } from "../timeline.ts";
 import { timeAt } from "../timeline.ts";
-import { esc, markedWords, type MarkedWord } from "../text.ts";
+import { esc, type MarkedWord } from "../text.ts";
 
 export type SceneContext = {
   id: string;
+  /** Position of the scene in the script. */
+  index: number;
   scene: TimedScene;
   script: Script;
   config: Config;
@@ -42,6 +44,7 @@ export const createMarks = (motion: Motion) => {
 /** Dates, versions and times ("2026-09-30", "1.2.3", "10:30") never break across lines. */
 const keepTogether = (html: string) => html.replace(/\d+(?:[-/.:]\d+)+/g, (m) => `<span class="nobr">${m}</span>`);
 
+/** `ctx.at` for a scene: the time of line `at`, or of word `word` in it. */
 export const sceneTime = (scene: TimedScene) => (at?: number, word?: number | string) => timeAt(scene, at, word);
 
 /** Items that appear on the same line follow each other with this gap. */
@@ -61,4 +64,3 @@ export const staggered = <T extends { at?: number | undefined; word?: number | s
   });
 };
 
-export { markedWords };

@@ -2,6 +2,7 @@ import { esc } from "../text.ts";
 import { staggered, type SceneRenderer } from "./context.ts";
 import { heading } from "./lists.ts";
 
+/** Steps in order, joined by arrows; each lands when it is named. */
 export const chain: SceneRenderer<"chain"> = (ctx, s) => {
   const times = staggered(s.nodes, ctx, 0.5);
   const parts = s.nodes.flatMap((n, i) => {
@@ -23,6 +24,7 @@ export const chain: SceneRenderer<"chain"> = (ctx, s) => {
 export const diagram: SceneRenderer<"diagram"> = (ctx, s) =>
   `<div class="stack">${s.heading ? heading(ctx, s.heading) : ""}<div class="diagram" data-scene="${ctx.id}"><pre class="mermaid-src">${esc(s.mermaid)}</pre></div></div>`;
 
+/** Lines of a diff; changed lines light up as they are talked about, the rest wait dimmed. */
 export const code: SceneRenderer<"code"> = (ctx, s) => {
   ctx.motion.reveal(`#${ctx.id} .codecard`, s.start + 0.2, { opacity: 0, y: 40, scale: 0.97 });
   const times = staggered(s.code, ctx, 0.1);

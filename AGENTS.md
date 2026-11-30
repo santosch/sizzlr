@@ -8,9 +8,11 @@ Read `PLAN.md` first: it is the design, the decisions and the milestones.
 
 ## Status
 
-- Milestones 1-4 of `PLAN.md` are done: the package, engine, every catalogue element (including
-  `diagram` and `custom`), outputs, CLI, skill, installers, CI, README and examples.
-- Next: milestone 5 (dogfood on real PRs and plans) and publishing 0.1 to npm.
+- Milestones 1-5 of `PLAN.md` are done: the package, engine, every catalogue element (including
+  `diagram`, `custom` and `table`), outputs, CLI, skill, installers, CI, README, examples, and two
+  dogfood rounds (five PRs, two plans).
+- Next: publishing 0.9.0 to npm (milestone 6). Open: agents can't hear whether a `say` respelling
+  sounds right.
 
 ## Layout
 
