@@ -1,6 +1,6 @@
 {
   "name": "sizzlr",
-  "version": "0.1.0",
+  "version": "0.9.0",
   "description": "Turn plans and pull requests into two-voice narrated review videos, rendered locally with no API keys.",
   "keywords": [
     "video",
