@@ -2,7 +2,7 @@ import type { SceneType } from "../script.ts";
 import type { SceneRenderer } from "./context.ts";
 import { chart } from "./chart.ts";
 import { chain, code, diagram } from "./flow.ts";
-import { checks, chips, decisions, layers, stats, todo } from "./lists.ts";
+import { checks, chips, decisions, layers, stats, table, todo } from "./lists.ts";
 import { compare, custom, shot } from "./product.ts";
 import { big, chapter, outro, punch, title } from "./text.ts";
 
@@ -19,6 +19,7 @@ export const renderers: { [T in SceneType]: SceneRenderer<T> } = {
   code,
   checks,
   decisions,
+  table,
   todo,
   chain,
   layers,

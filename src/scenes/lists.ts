@@ -39,7 +39,7 @@ export const chips: SceneRenderer<"chips"> = (ctx, s) => {
     ctx.motion.reveal(`#${ctx.id} .chip-${i}`, times[i]!, { opacity: 0, y: 30, scale: 0.8 }, "back.out", 0.4);
     return `<div class="chip chip-${i}">${check}<span>${esc(it.label)}</span></div>`;
   });
-  return `<div class="stack">${heading(ctx, s.heading)}<div class="chips">${items.join("")}</div></div>`;
+  return `<div class="stack fit">${heading(ctx, s.heading)}<div class="chips">${items.join("")}</div></div>`;
 };
 
 export const checks: SceneRenderer<"checks"> = (ctx, s) => {
@@ -62,13 +62,27 @@ export const decisions: SceneRenderer<"decisions"> = (ctx, s) => {
   return `<div class="stack">${heading(ctx, s.heading)}<div class="decs">${items.join("")}</div></div>`;
 };
 
+/** Rows of two or three columns (key and value, situation and behaviour), each on its word. */
+export const table: SceneRenderer<"table"> = (ctx, s) => {
+  const times = staggered(s.rows, ctx);
+  const width = s.columns?.length ?? Math.max(...s.rows.map((r) => r.cells.length));
+  if (s.columns) ctx.motion.reveal(`#${ctx.id} .thead`, ctx.scene.start + 0.2, { opacity: 0, y: 16 });
+  const head = s.columns ? `<div class="trow thead">${s.columns.map((c) => `<div class="tcell mono">${esc(c)}</div>`).join("")}</div>` : "";
+  const rows = s.rows.map((r, i) => {
+    ctx.motion.reveal(`#${ctx.id} .trow-${i}`, times[i]!, { opacity: 0, x: -40 }, "power3.out", 0.4);
+    const cells = r.cells.map((c) => (typeof c === "string" ? { text: c, tone: "plain" } : c));
+    return `<div class="trow trow-${i}">${cells.map((c) => `<div class="tcell tone-${c.tone}">${ctx.rich(c.text, times[i])}</div>`).join("")}</div>`;
+  });
+  return `<div class="stack">${heading(ctx, s.heading)}<div class="table" style="grid-template-columns: minmax(0, max-content) repeat(${width - 1}, minmax(0, 1fr))">${head}${rows.join("")}</div></div>`;
+};
+
 export const todo: SceneRenderer<"todo"> = (ctx, s) => {
   const times = staggered(s.items, ctx);
   const items = s.items.map((it, i) => {
     ctx.motion.reveal(`#${ctx.id} .todo-${i}`, times[i]!, { opacity: 0, x: -40 }, "power3.out", 0.4);
     return `<div class="todo todo-${i}"><span class="box"></span><span>${esc(it.label)}</span>${it.tag ? `<span class="ttag mono">${esc(it.tag)}</span>` : ""}</div>`;
   });
-  return `<div class="stack">${heading(ctx, s.heading)}<div class="todos">${items.join("")}</div></div>`;
+  return `<div class="stack fit">${heading(ctx, s.heading)}<div class="todos">${items.join("")}</div></div>`;
 };
 
 export const layers: SceneRenderer<"layers"> = (ctx, s) => {
@@ -80,6 +94,6 @@ export const layers: SceneRenderer<"layers"> = (ctx, s) => {
     return `<div class="layer layer-${i}" style="margin-left:${i * 70}px"><span class="lnum lnum-${i % 3} mono">${i + 1}</span><div class="ltext"><div class="ltitle">${ctx.rich(it.title, time)}</div><div class="lwho">${esc(it.who)}</div></div>${it.badge ? `<span class="lbadge">${esc(it.badge)}</span>` : ""}</div>`;
   });
   if (s.caption) ctx.motion.reveal(`#${ctx.id} .caption`, ctx.at(s.captionAt) + 0.3, { opacity: 0, y: 16 });
-  return `<div class="stack">${heading(ctx, s.heading)}<div class="layers">${items.join("")}</div>${s.caption ? `<div class="caption">${ctx.rich(s.caption)}</div>` : ""}</div>`;
+  return `<div class="stack fit">${heading(ctx, s.heading)}<div class="layers">${items.join("")}</div>${s.caption ? `<div class="caption">${ctx.rich(s.caption)}</div>` : ""}</div>`;
 };
 

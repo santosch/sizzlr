@@ -170,6 +170,20 @@ const decisionsScene = z
   .object({ type: z.literal("decisions"), heading, items: z.array(z.object({ topic: z.string(), after: z.string(), why: z.string().optional(), at, word }).strict()).min(1), lines })
   .strict();
 
+const cellSchema = z.union([z.string(), z.object({ text: z.string(), tone: toneSchema }).strict()]);
+
+const tableScene = z
+  .object({
+    type: z.literal("table"),
+    heading,
+    columns: z.array(z.string()).min(2).max(3).optional().describe("Column headers; leave them out when the rows speak for themselves"),
+    rows: z
+      .array(z.object({ cells: z.array(cellSchema).min(2).max(3).describe("One text per column; `{ text, tone }` colours a cell"), at, word }).strict())
+      .min(1),
+    lines,
+  })
+  .strict();
+
 const todoScene = z.object({ type: z.literal("todo"), heading, items: z.array(z.object({ label: z.string(), tag: z.string().optional(), at, word }).strict()).min(1), lines }).strict();
 
 const chainScene = z
@@ -229,6 +243,7 @@ export const sceneSchema = z.discriminatedUnion("type", [
   codeScene,
   checksScene,
   decisionsScene,
+  tableScene,
   todoScene,
   chainScene,
   layersScene,

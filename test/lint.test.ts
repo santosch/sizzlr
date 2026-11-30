@@ -67,6 +67,11 @@ describe("lint", () => {
     expect(lint(base([{ type: "punch", text: "Hi", lines: say("Hi there.") }]), process.cwd()).length?.seconds).toBeGreaterThan(0);
   });
 
+  it("errors when a table row has the wrong number of cells", () => {
+    const table = { type: "table", heading: "Exit codes", columns: ["Code", "Means"], rows: [{ cells: ["0", "ok"] }, { cells: ["4", "not found", "extra"] }], lines: say() };
+    expect(messages(base([table]))).toContain("error: 3 cells, but the table has 2 columns");
+  });
+
   it("reports missing screenshots", () => {
     expect(messages(base([{ type: "shot", image: "missing.png", lines: say() }]))).toContain("error: image not found: missing.png");
   });

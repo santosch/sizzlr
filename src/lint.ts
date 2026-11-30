@@ -21,6 +21,7 @@ const crowding = (scene: Scene): [number, number] | undefined =>
   match(scene)
     .with({ type: "stats" }, (s): [number, number] => [s.items.length, 3])
     .with({ type: "decisions" }, (s): [number, number] => [s.items.length, 5])
+    .with({ type: "table" }, (s): [number, number] => [s.rows.length, 7])
     .with({ type: "chips" }, (s): [number, number] => [s.items.length, 7])
     .with({ type: "checks" }, (s): [number, number] => [s.items.length, 4])
     .with({ type: "todo" }, (s): [number, number] => [s.items.length, 6])
@@ -151,6 +152,12 @@ export const lint = (raw: unknown, scriptDir: string): { script?: Script; findin
         const max = MAX_CODE_CHARS[script.format];
         s.code.forEach((c, ci) => {
           if (c.text.length > max) add("warning", `${where(i, scene)}.code[${ci}]`, `${c.text.length} characters runs off the card (about ${max} fit); drop indentation or wrap it where a formatter would`);
+        });
+      })
+      .with({ type: "table" }, (s) => {
+        const width = s.columns?.length ?? s.rows[0]?.cells.length;
+        s.rows.forEach((r, ri) => {
+          if (r.cells.length !== width) add("error", `${where(i, scene)}.rows[${ri}]`, `${r.cells.length} cells, but the table has ${width} columns`);
         });
       })
       .with({ type: "punch" }, (s) => {

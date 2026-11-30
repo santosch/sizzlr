@@ -13,7 +13,7 @@ export const chain: SceneRenderer<"chain"> = (ctx, s) => {
     return [`<div class="arrow arrow-${i}">${ctx.portrait ? "↓" : "→"}</div>`, node];
   });
   if (s.caption) ctx.motion.reveal(`#${ctx.id} .caption`, ctx.at(s.captionAt) + 0.3, { opacity: 0, y: 16 });
-  return `<div class="stack">${heading(ctx, s.heading)}<div class="chain${s.nodes.length >= 5 ? " long" : ""}">${parts.join("")}</div>${s.caption ? `<div class="caption">${ctx.rich(s.caption, ctx.at(s.captionAt) + 0.3)}</div>` : ""}</div>`;
+  return `<div class="stack fit">${heading(ctx, s.heading)}<div class="chain${s.nodes.length >= 5 ? " long" : ""}">${parts.join("")}</div>${s.caption ? `<div class="caption">${ctx.rich(s.caption, ctx.at(s.captionAt) + 0.3)}</div>` : ""}</div>`;
 };
 
 /**

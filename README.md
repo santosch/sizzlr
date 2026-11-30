@@ -142,6 +142,7 @@ bar charts of font sizes.
 | `compare` | a before/after of a UI change as an illustration, with a verdict per side |
 | `checks` | what was verified, with a sticker for the one awkward truth |
 | `decisions` | the choices worth a second look: topic, decision, why |
+| `table` | key and value, or situation and behaviour, in 2-3 columns: exit codes, config options, what happens when |
 | `chips` | what is included |
 | `todo` | what is next or still open |
 | `chapter` | chapters for videos over two minutes |

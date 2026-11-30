@@ -177,6 +177,7 @@ Everything brand-specific; nothing company-specific ships in the package.
 | Evidence | `chart` | measured values with a real gap: time, memory, size, cost; bars, lines or areas; a limit line | config values, font sizes, two numbers you can just say |
 | Evidence | `stats` / `checks` | 2-3 headline numbers / what was verified | more than 3 / — |
 | Decisions | `decisions` | 2-5 things a reviewer should check | trivia |
+| Look-up | `table` | key → value or situation → behaviour, 2-3 columns, up to 7 rows: exit codes, config, what happens when | measured values (`chart`, `stats`), choices with a why (`decisions`) |
 | Scope | `chips` | what is included, 3-7 labels | — |
 | Structure | `chapter`, `todo` | videos over two and a half minutes; what is next or open | short videos |
 | Ending | `outro` | where to read more | — |
@@ -262,9 +263,10 @@ Milestones 1-4 are done; 5 and 6 are next.
    element fields; all fixed. Round 2 (a small and a medium PR, sizzlr's own plan and a 650-line
    design doc) found voices of the wrong gender for the names in every video so far, `word` indexes
    counted by hand and wrong, no length estimate on a clean lint, blank gaps in code cards and a
-   skill with nothing on plans; all fixed. Open: a small `table` element (exit codes, config,
-   situation → behaviour in design docs; asked for in both rounds), sparse scenes that leave the
-   lower half of the frame empty, and agents can't hear whether a `say` respelling sounds right.
+   skill with nothing on plans; all fixed. A `table` element (exit codes, config, situation →
+   behaviour in design docs; asked for in both rounds) followed, and sparse scenes (chips, todo,
+   chain, layers) now sit in the middle of the frame. Open: agents can't hear whether a `say`
+   respelling sounds right.
 6. **Publish 0.1.** README with a demo video, docs for config and elements, npm publish.
 
 ## Open questions

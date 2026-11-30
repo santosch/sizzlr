@@ -22,6 +22,7 @@ const everything = [
   { type: "code", heading: "C", file: "a.ts", code: [{ kind: "add", text: "const a = 1;" }], lines: say },
   { type: "checks", heading: "C", items: [{ value: "1", label: "x", sticker: "hm" }], lines: say },
   { type: "decisions", heading: "D", items: [{ topic: "a", after: "b" }], lines: say },
+  { type: "table", heading: "T", columns: ["Code", "Means"], rows: [{ cells: ["0", { text: "ok", tone: "good" }], word: "two" }], lines: say },
   { type: "todo", heading: "T", items: [{ label: "x" }], lines: say },
   { type: "chain", heading: "C", nodes: [{ label: "a" }, { label: "b" }], lines: say },
   { type: "layers", heading: "L", items: [{ title: "a", who: "b" }, { title: "c", who: "d" }], lines: say },
@@ -44,7 +45,7 @@ describe("compose", () => {
     expect(html).toContain('data-composition-id');
     expect(html.match(/class="clip scene/g)).toHaveLength(everything.length);
     expect(html).toContain("Content-Security-Policy");
-    expect(html).toMatch(/#s16 \{\s*p \{ color: var\(--accent\); \}/);
+    expect(html).toMatch(/#s17 \{\s*p \{ color: var\(--accent\); \}/);
     expect(html).toContain("window.__SIZZLR_RENDER__");
     expect(existsSync(join(out, "assets/mermaid.min.js"))).toBe(true);
     expect(existsSync(join(out, "assets/player.js"))).toBe(true);

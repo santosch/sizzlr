@@ -28,6 +28,7 @@ describe("script schema", () => {
   it("lists every scene type", () => {
     expect(sceneTypes).toContain("diagram");
     expect(sceneTypes).toContain("custom");
-    expect(sceneTypes).toHaveLength(18);
+    expect(sceneTypes).toContain("table");
+    expect(sceneTypes).toHaveLength(19);
   });
 });

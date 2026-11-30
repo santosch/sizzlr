@@ -237,7 +237,7 @@
           "blocks": [
             {
               "kind": "text",
-              "text": "128 results \u00b7 Updated just now"
+              "text": "128 results · Updated just now"
             },
             {
               "kind": "card",
@@ -306,6 +306,62 @@
         {
           "who": "auth",
           "text": "Writes purge every cached query that contains it."
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "heading": "The ==X-Cache== header",
+      "columns": [
+        "Value",
+        "Means"
+      ],
+      "rows": [
+        {
+          "cells": [
+            {
+              "text": "HIT",
+              "tone": "good"
+            },
+            "Answered from the edge"
+          ],
+          "at": 1,
+          "word": "HIT"
+        },
+        {
+          "cells": [
+            "MISS",
+            "From the database, now cached"
+          ],
+          "at": 1,
+          "word": "MISS"
+        },
+        {
+          "cells": [
+            {
+              "text": "BYPASS",
+              "tone": "warn"
+            },
+            "Admins always see live results"
+          ],
+          "at": 2,
+          "word": "BYPASS"
+        }
+      ],
+      "lines": [
+        {
+          "who": "rev",
+          "text": "How do I tell where a result came from?"
+        },
+        {
+          "who": "auth",
+          "text": "The X-Cache header. HIT means the edge answered, MISS means the database did.",
+          "say": "The X cache header. Hit means the edge answered, miss means the database did."
+        },
+        {
+          "who": "auth",
+          "text": "And BYPASS is for admins, who always see live results.",
+          "say": "And bypass is for admins, who always see live results."
         }
       ]
     },
@@ -480,7 +536,7 @@
     {
       "type": "outro",
       "title": "Search, ==six times faster.==",
-      "subtitle": "PR #42 \u00b7 ready for review",
+      "subtitle": "PR #42 · ready for review",
       "stamp": "Approved",
       "lines": [
         {

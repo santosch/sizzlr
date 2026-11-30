@@ -16,6 +16,8 @@ h2 { font-size: 64px; }
 .tiles { grid-template-columns: 1fr 1fr; }
 .dec { grid-template-columns: 1fr; }
 .dec .topic { grid-row: auto; }
+.table { column-gap: 32px; }
+.tcell { font-size: 34px; }
 .chain { flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 4px; }
 .arrow { align-self: center; line-height: 1; }
 .chapterstack { flex-direction: column; align-items: flex-start; }

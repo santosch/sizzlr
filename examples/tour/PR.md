@@ -13,6 +13,8 @@ search makes up 38% of all API traffic.
 - Results are cached for 60 seconds per query and locale.
 - A new "Updated just now" hint on the results page shows when results are fresh.
 - Writes to an item purge the cached queries that contain it.
+- Every search response carries an `X-Cache` header: `HIT` when the edge answered, `MISS` when
+  the database did (the edge keeps the result), `BYPASS` for admins, who always see live results.
 
 ## Results (staging, one week)
 

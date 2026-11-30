@@ -82,6 +82,7 @@ fewer elements, or `custom`; never a wrong one.
 | `stats` | 2-3 headline numbers | more than 3 |
 | `checks` | what was verified: tests, errors, gaps; a `sticker` for the one awkward truth | |
 | `decisions` | 2-5 "check this" choices: topic, decision, why | trivia |
+| `table` | key → value or situation → behaviour in 2-3 columns, up to 7 rows: exit codes, config options, what happens when | measured values (`chart`, `stats`), choices with a why (`decisions`) |
 | `chips` | what is included, 3-7 short labels | |
 | `todo` | what is next, later or still open | |
 | `chapter` | each chapter of a video over two and a half minutes | short videos |
@@ -108,6 +109,13 @@ formatter would; never change a token. Two distant parts of one file can share a
 point as `add` and the rest `ctx`. Code from a plan or a design (not a diff) is all `ctx`; lint's
 "no added or removed lines" warning doesn't apply there. Lines with a later `at` wait dimmed until
 they are spoken. Over 10 lines, split the card over two scenes; never drop a real line to fit.
+
+### `table`
+
+Rows of two or three columns, first column the key: an exit code and what it means, a situation
+and what the system does. `columns` are optional headers. A cell is a string, or `{ "text": "throws",
+"tone": "bad" }` to colour an outcome. Give each row `at` and `word` on its key as it is spoken, so
+rows arrive one by one.
 
 ### `shot`
 
@@ -183,6 +191,10 @@ Timing: `at` is the index of the scene's line (0-based) on which an item appears
 **`checks`** `{ heading: string, items: { value: string, label: string, tone?: Tone, at?: int, word?: string | int, sticker?: string, stickerAt?: int }[], lines?: Line[] }`
 
 **`decisions`** `{ heading: string, items: { topic: string, after: string, why?: string, at?: int, word?: string | int }[], lines?: Line[] }`
+
+**`table`** `{ heading: string, columns?: string[], rows: { cells: (string | { text: string, tone: Tone })[], at?: int, word?: string | int }[], lines?: Line[] }`
+- `columns`: Column headers; leave them out when the rows speak for themselves
+- `rows[].cells`: One text per column; `{ text, tone }` colours a cell
 
 **`todo`** `{ heading: string, items: { label: string, tag?: string, at?: int, word?: string | int }[], lines?: Line[] }`
 
