@@ -4,15 +4,11 @@ sizzlr turns plans and pull requests into short narrated review videos: two voic
 scenes, real code and real numbers, rendered locally with no API keys. It ships as an npm package
 (engine + CLI) with a thin agent skill on top, for Claude Code and Codex alike.
 
-Read `PLAN.md` first: it is the design, the decisions and the milestones.
+Read `docs/design.md` first: it is the design and the decisions behind it.
 
 ## Status
 
-- Milestones 1-5 of `PLAN.md` are done: the package, engine, every catalogue element (including
-  `diagram`, `custom` and `table`), outputs, CLI, skill, installers, CI, README, examples, and two
-  dogfood rounds (five PRs, two plans).
-- Next: publishing 0.9.0 to npm (milestone 6). Open: agents can't hear whether a `say` respelling
-  sounds right.
+Published on npm as `sizzlr`; each version has a GitHub release with notes.
 
 ## Layout
 
@@ -36,7 +32,7 @@ Read `PLAN.md` first: it is the design, the decisions and the milestones.
 - **Two speakers never share a voice.** Cast members without a voice take the first configured voice
   nobody in the cast uses yet.
 - **Pacing:** fast. Silence trimmed from every clip, ~0.06 s between lines, voices at 1.15–1.2×.
-- **Elements:** a closed catalogue with "use when / never for" rules (see `PLAN.md`); a chart is for
+- **Elements:** a closed catalogue with "use when / never for" rules (see `docs/design.md`); a chart is for
   measured values with a real gap, never for config values or font sizes. `custom` exists for the
   agent's own HTML when nothing fits or the user asks for something specific.
 - **Company-agnostic:** nothing in the package refers to any company. Brand lives in
@@ -96,3 +92,12 @@ TypeScript, ESM, Node 22+.
 - Commit author for this repo: Sebastian Antosch `<write@sebastian-antosch.de>`. Set it with
   `git config user.email write@sebastian-antosch.de` in a fresh clone.
 - Commit messages: a short imperative subject, a body that says why.
+
+## Releasing
+
+- Bump the version in `package.json` (`npm version x.y.z --no-git-tag-version`) and in
+  `.claude-plugin/plugin.json`.
+- CI may run a newer npm than your machine. If `npm ci` fails there on a lockfile entry,
+  regenerate the lockfile with CI's npm: `npx npm@<version> install`.
+- Push, wait for CI to pass, then `gh release create vX.Y.Z --target main` with notes, and
+  `npm publish` (it runs the checks and the build first).

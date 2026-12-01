@@ -235,5 +235,6 @@ node src/cli.ts snapshot examples/tour
 node src/cli.ts render examples/sizzlr-intro
 ```
 
-See [AGENTS.md](https://github.com/santosch/sizzlr/blob/main/AGENTS.md) for the code layout and conventions, and [PLAN.md](https://github.com/santosch/sizzlr/blob/main/PLAN.md) for the
-design.
+See [AGENTS.md](https://github.com/santosch/sizzlr/blob/main/AGENTS.md) for the code layout and
+conventions, and [docs/design.md](https://github.com/santosch/sizzlr/blob/main/docs/design.md) for the
+design and the decisions behind it.

@@ -1,4 +1,4 @@
-# sizzlr: plan
+# sizzlr: design
 
 Turn plans and pull requests into short narrated review videos: two voices, animated scenes,
 real code, real numbers, rendered locally with no API keys. Built for coding agents (Claude Code,
@@ -239,7 +239,7 @@ Named after the script's folder (`<name>`):
 | hyperframes | Apache-2.0 | pinned exactly; sends usage telemetry by default, so sizzlr always sets `DO_NOT_TRACK=1` |
 | onnxruntime-web | MIT | pinned exactly; runs Kokoro in WebAssembly with threads. Chosen over kokoro-js + transformers.js, whose `onnxruntime-node` downloads CUDA binaries in an install script on Linux x64 (and fails: the URL is gone). The WebAssembly build has no install script, works on every platform Node runs on, and measured ~1.7x faster. Text handling is ported from kokoro-js (Apache-2.0) |
 | Kokoro-82M weights and voices | Apache-2.0 | downloaded from Hugging Face on first use, cached; may be mirrored in a sizzlr release later |
-| phonemizer | labelled Apache-2.0, contains eSpeak NG (GPL-3.0) compiled to WebAssembly | accepted: sizzlr stays MIT, the README states that the voice pipeline uses eSpeak NG under GPL-3.0, and that redistributing sizzlr bundled with it means following the GPL for that bundle. Using sizzlr as a CLI is unaffected. Check the licence files in phonemizer before publishing |
+| phonemizer | labelled Apache-2.0, contains eSpeak NG (GPL-3.0) compiled to WebAssembly | accepted: sizzlr stays MIT, the README states that the voice pipeline uses eSpeak NG under GPL-3.0, and that redistributing sizzlr bundled with it means following the GPL for that bundle. Using sizzlr as a CLI is unaffected. |
 | Geist, Geist Mono | SIL OFL 1.1 | default fonts, from the `geist` npm package |
 | mermaid | MIT | renders `diagram` scenes to SVG at build time |
 | d3-scale, d3-shape | ISC | chart scales and paths |
@@ -251,39 +251,8 @@ copyleft component, and it is disclosed rather than avoided.
 Network on first run: npm, and Hugging Face for the voice model (`huggingface.co`, `*.hf.co`,
 `cdn-lfs.huggingface.co`). No Python, no PyPI.
 
-## Milestones
+## Settled
 
-Milestones 1-5 are done; 6 is next.
-
-1. **Scaffold.** TypeScript package, zod schemas for script and config, CLI skeleton, CI (lint,
-   typecheck, schema tests). Reserve the npm name with a `0.0.1` placeholder.
-2. **Port the engine.** Bring `prototype/build.mjs` over as typed modules (tts, timeline, animate,
-   compose, scenes). Golden tests on timing; one 3-second render in CI.
-3. **Polish the elements.** Each catalogue element as its own renderer, all of them exercised by
-   `examples/tour` and `examples/sizzlr-intro` together; portrait layouts for all. New: `diagram` (Mermaid), SVG line and area charts,
-   `custom` with its data attributes and network block. Outputs: subtitles, transcript, chapter
-   markers, poster and GIF teaser.
-4. **Skill and installers.** `skills/sizzlr/SKILL.md`, `sizzlr init` for Claude Code and Codex, the
-   Claude Code plugin manifest, `npx skills add` support. Add a fact-check step to the skill: list
-   every number in the script with the source line that supports it before building.
-5. **Dogfood.** Five real PRs and two plans from different repos; tune the catalogue and the skill
-   from what goes wrong. Round 1 (three large PRs, each scripted by a fresh agent from the skill
-   alone) found unclosed `==` marks, diagram edges drawn before their nodes, chains and stat values
-   that broke on real content, overlapping captions, silent long commands and a skill without
-   element fields; all fixed. Round 2 (a small and a medium PR, sizzlr's own plan and a 650-line
-   design doc) found voices of the wrong gender for the names in every video so far, `word` indexes
-   counted by hand and wrong, no length estimate on a clean lint, blank gaps in code cards and a
-   skill with nothing on plans; all fixed. A `table` element (exit codes, config, situation →
-   behaviour in design docs; asked for in both rounds) followed, and sparse scenes (chips, todo,
-   chain, layers) now sit in the middle of the frame. Open: agents can't hear whether a `say`
-   respelling sounds right.
-6. **Publish 0.9.0.** README with a demo video, docs for config and elements, npm publish. Before
-   it, a full review of the code and docs.
-
-## Open questions
-
-- Default style: dialogue for everything, infomercial only on request?
-
-Settled: published unscoped as `sizzlr`; reading PRs is left to the agent (no `sizzlr pr`). Videos
+Published unscoped as `sizzlr`; reading PRs is left to the agent (no `sizzlr pr`). Videos
 are files next to the script; the agent takes them wherever the user wants (PR comment, chat,
 folder) with its own tools, and sizzlr does no hosting.

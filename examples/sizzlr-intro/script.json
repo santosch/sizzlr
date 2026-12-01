@@ -2,7 +2,7 @@
   "$schema": "../../schema/script.schema.json",
   "version": 1,
   "title": "sizzlr: plans and PRs as two-voice review videos",
-  "source": "README.md and PLAN.md",
+  "source": "README.md and docs/design.md",
   "cast": {
     "rev": { "name": "Max", "role": "Reviewer", "gender": "male" },
     "auth": { "name": "Ava", "role": "Author", "gender": "female" }
